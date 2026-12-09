@@ -1,0 +1,8 @@
+# Fins de ligne LF partout : dart format et la vérification du code généré
+# en CI (Linux) restent identiques à ce qui est produit sous Windows.
+* text=auto eol=lf
+
+*.png binary
+*.ttf binary
+*.otf binary
+*.pdf binary

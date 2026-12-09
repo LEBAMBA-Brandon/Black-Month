@@ -1,0 +1,11 @@
+targets:
+  $default:
+    builders:
+      json_serializable:
+        options:
+          # L'API FastAPI parle en snake_case (section 8) : `first_name` <-> firstName.
+          field_rename: snake
+          explicit_to_json: true
+          # Une clé inconnue de l'API ne doit jamais faire planter l'appli.
+          disallow_unrecognized_keys: false
+          checked: true

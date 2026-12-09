@@ -1,0 +1,58 @@
+# Black Month Science : front Flutter Web (WebAssembly)
+
+PWA du cahier des charges, section 6.1 : Flutter 3.50 / Dart 3.14, Riverpod
+(`@riverpod`), go_router, Dio, freezed, sembast (IndexedDB). Build
+`--wasm` avec repli JavaScript automatique.
+
+## Structure
+
+```
+lib/
+  core/        config, thème, erreurs (sealed AppFailure), réseau (Dio,
+               jeton, refresh), stockage local, file de synchro hors ligne,
+               router à gardes, pont navigateur (package:web, compatible Wasm)
+  features/
+    auth/          connexion, session (data/ domain/ presentation/)
+    waiting_room/  état de l'événement, compte à rebours calé sur le serveur
+    games/         accueil des jeux (écrans de jeu : lot « Jeux »)
+    staff/         accueil du staff, filtré par rôle
+web/           index.html, flutter_bootstrap.js (wasmAllowList), sw.js, pwa.js
+deploy/nginx/  en-têtes COOP/COEP/CSP, cache, proxy /api
+tool/          stamp_service_worker.dart (version du service worker)
+```
+
+## Commandes
+
+Sur ce PC Windows, la stratégie de contrôle d'application bloque
+`gen_snapshot.exe` et `impellerc.exe`. Ce qui marche en local :
+
+```powershell
+flutter pub get
+dart run build_runner build --force-jit --delete-conflicting-outputs
+flutter analyze
+dart test
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8000/api/v1
+```
+
+`flutter test` et `flutter build web` échouent en local sur `impellerc.exe`
+(shaders de `material_ui`). La CI GitHub Actions les exécute sous Linux.
+
+Build de production (fait par la CI) :
+
+```powershell
+flutter build web --release --wasm --web-content-hash --no-web-resources-cdn
+dart run tool/stamp_service_worker.dart build/web
+```
+
+## Contrat d'API
+
+Les DTOs (`*_dto.dart`, `auth_dtos.dart`) suivent `/api/docs` (FastAPI). Le
+format de `POST /sync` est proposé dans `lib/core/sync/sync_api.dart` et
+doit être figé dans l'OpenAPI avec le back.
+
+## Déploiement
+
+`.github/workflows/frontend-web.yml` à la racine du dépôt :
+PR = analyse, tests, build Wasm ; push sur `main` = recette ; lancement manuel
+= production (environnement protégé). Secrets et variables listés en tête
+du workflow.

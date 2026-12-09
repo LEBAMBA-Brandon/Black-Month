@@ -1,0 +1,127 @@
+import 'package:black_month/core/router/route_paths.dart';
+import 'package:black_month/core/router/router_redirect.dart';
+import 'package:black_month/features/auth/domain/auth_user.dart';
+import 'package:black_month/features/waiting_room/domain/event_status.dart';
+import 'package:test/test.dart';
+
+String? redirect(
+  String location, {
+  required SessionStatus session,
+  EventPhase? phase,
+}) => resolveRedirect(
+  location: Uri.parse(location),
+  session: session,
+  phase: phase,
+);
+
+void main() {
+  const SessionStatus participant = SessionSignedIn(UserRole.participant);
+  const SessionStatus scanner = SessionSignedIn(UserRole.scanner);
+
+  group('session inconnue', () {
+    test('affiche le splash en mémorisant la page demandée', () {
+      expect(
+        redirect('/jeux', session: const SessionUnknown()),
+        '/splash?from=%2Fjeux',
+      );
+      expect(redirect('/splash', session: const SessionUnknown()), isNull);
+    });
+  });
+
+  group('non connecté', () {
+    test('toute page privée mène à la connexion', () {
+      expect(
+        redirect('/attente', session: const SessionSignedOut()),
+        '/login?from=%2Fattente',
+      );
+      expect(redirect('/login', session: const SessionSignedOut()), isNull);
+    });
+  });
+
+  group('participant', () {
+    test('va en salle d\'attente tant que les jeux sont fermés', () {
+      expect(
+        redirect('/login', session: participant, phase: EventPhase.waiting),
+        RoutePaths.waitingRoom,
+      );
+      expect(
+        redirect('/jeux', session: participant, phase: EventPhase.waiting),
+        RoutePaths.waitingRoom,
+      );
+    });
+
+    test('bascule vers les jeux à l\'ouverture', () {
+      expect(
+        redirect('/attente', session: participant, phase: EventPhase.open),
+        RoutePaths.games,
+      );
+      expect(
+        redirect('/jeux', session: participant, phase: EventPhase.open),
+        isNull,
+      );
+    });
+
+    test('phase inconnue = salle d\'attente (le serveur décide)', () {
+      expect(redirect('/', session: participant), RoutePaths.waitingRoom);
+    });
+
+    test('n\'accède jamais à l\'espace staff', () {
+      expect(
+        redirect('/staff', session: participant, phase: EventPhase.open),
+        RoutePaths.forbidden,
+      );
+    });
+
+    test(
+      'revient à la page demandée avant la connexion si elle est permise',
+      () {
+        expect(
+          redirect(
+            '/login?from=%2Fjeux',
+            session: participant,
+            phase: EventPhase.open,
+          ),
+          '/jeux',
+        );
+        expect(
+          redirect(
+            '/login?from=%2Fjeux',
+            session: participant,
+            phase: EventPhase.waiting,
+          ),
+          RoutePaths.waitingRoom,
+        );
+      },
+    );
+
+    test('refuse une redirection vers un site externe', () {
+      expect(
+        redirect(
+          '/login?from=https%3A%2F%2Fevil.example',
+          session: participant,
+          phase: EventPhase.waiting,
+        ),
+        RoutePaths.waitingRoom,
+      );
+      expect(
+        redirect(
+          '/login?from=%2F%2Fevil.example',
+          session: participant,
+          phase: EventPhase.waiting,
+        ),
+        RoutePaths.waitingRoom,
+      );
+    });
+  });
+
+  group('staff', () {
+    test('arrive sur l\'espace staff et ne joue pas', () {
+      expect(redirect('/login', session: scanner), RoutePaths.staff);
+      expect(
+        redirect('/jeux', session: scanner, phase: EventPhase.open),
+        RoutePaths.staff,
+      );
+      expect(redirect('/staff', session: scanner), isNull);
+    });
+  });
+}

@@ -1,0 +1,205 @@
+# Front Flutter Web (Wasm + JS de secours) : qualité, build, déploiement continu.
+#
+# - Pull request         : analyse, tests, build --wasm (détecte tout paquet
+#                          incompatible Wasm dès son ajout, section 14.2).
+# - Push sur main        : idem + déploiement automatique en RECETTE.
+# - Lancement manuel     : déploiement en PRODUCTION (environnement GitHub
+#                          « production » protégé par une validation manuelle).
+#
+# Le build se fait ici et pas sur le PC Windows, dont la stratégie de contrôle
+# d'application bloque gen_snapshot.exe et impellerc.exe (section 13.2).
+#
+# À configurer dans GitHub > Settings > Environments (staging et production) :
+#   secrets : VPS_HOST, VPS_USER, VPS_SSH_KEY (clé privée de déploiement),
+#             VPS_KNOWN_HOSTS (sortie de `ssh-keyscan -t ed25519 <hôte>`)
+#   variables : DEPLOY_PATH (ex. /var/www/blackmonth-staging),
+#               PUBLIC_URL (ex. https://staging.blackmonth.kernelmind.org)
+name: frontend-web
+
+on:
+  pull_request:
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/frontend-web.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/frontend-web.yml'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environnement cible'
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-web-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  FLUTTER_VERSION: '3.50.2'
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  quality:
+    name: Analyse et tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Dépendances
+        run: flutter pub get
+
+      - name: Code généré à jour (freezed, json, riverpod)
+        run: |
+          dart run build_runner build --delete-conflicting-outputs
+          git diff --exit-code -- lib test || {
+            echo "::error::Le code généré n'est pas à jour. Lancez : dart run build_runner build --force-jit"
+            exit 1
+          }
+
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed lib test tool
+
+      - name: Analyse statique
+        run: flutter analyze --fatal-infos
+
+      - name: Tests unitaires
+        run: flutter test --reporter=github
+
+  build:
+    name: Build web (Wasm + JS)
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Dépendances
+        run: flutter pub get
+
+      - name: Choix de l'environnement
+        id: target
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "env=${{ inputs.environment }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "env=staging" >> "$GITHUB_OUTPUT"
+          fi
+
+      # --wasm               : module Wasm + build JavaScript de secours ;
+      # --web-content-hash   : noms de fichiers hachés, cache long sans version périmée ;
+      # --no-web-resources-cdn : canvaskit/skwasm servis par notre domaine
+      #                          (CSP 'self' + COEP require-corp bloquent gstatic).
+      - name: flutter build web --wasm
+        run: |
+          flutter build web --release --wasm \
+            --web-content-hash \
+            --no-web-resources-cdn \
+            --base-href / \
+            --dart-define=APP_ENV=${{ steps.target.outputs.env }}
+
+      - name: Version du service worker
+        run: dart run tool/stamp_service_worker.dart build/web
+
+      - name: Vérifier le contenu du build
+        run: |
+          test -f build/web/precache_manifest.json
+          ls build/web/*.wasm > /dev/null
+          ls build/web/canvaskit/ > /dev/null
+          ! grep -q "__BUILD_VERSION__" build/web/sw.js
+          echo "Taille du build :" && du -sh build/web
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-build
+          path: frontend/build/web
+          retention-days: 14
+          if-no-files-found: error
+
+  deploy:
+    name: Déploiement (${{ github.event_name == 'workflow_dispatch' && inputs.environment || 'staging' }})
+    needs: build
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: ${{ github.event_name == 'workflow_dispatch' && inputs.environment || 'staging' }}
+      url: ${{ vars.PUBLIC_URL }}
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-build
+          path: web
+
+      - name: Clé SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # Déploiement atomique : on envoie dans releases/<sha>, puis on bascule
+      # le lien « current ». Les 5 dernières versions restent pour un retour
+      # arrière instantané (ln -sfn vers une ancienne release).
+      - name: Envoi et bascule
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+          USER: ${{ secrets.VPS_USER }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          RELEASE: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_PATH" || { echo "::error::Variable DEPLOY_PATH manquante"; exit 1; }
+          SSH="ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes"
+          $SSH "$USER@$HOST" "mkdir -p '$DEPLOY_PATH/releases/$RELEASE'"
+          rsync -az --delete -e "$SSH" web/ "$USER@$HOST:$DEPLOY_PATH/releases/$RELEASE/"
+          $SSH "$USER@$HOST" "set -e
+            ln -sfn '$DEPLOY_PATH/releases/$RELEASE' '$DEPLOY_PATH/current.tmp'
+            mv -Tf '$DEPLOY_PATH/current.tmp' '$DEPLOY_PATH/current'
+            cd '$DEPLOY_PATH/releases' && ls -1t | tail -n +6 | xargs -r rm -rf"
+
+      - name: Vérification après déploiement
+        env:
+          PUBLIC_URL: ${{ vars.PUBLIC_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$PUBLIC_URL" || { echo "Variable PUBLIC_URL absente : vérification ignorée."; exit 0; }
+          headers=$(curl -fsSI "$PUBLIC_URL/")
+          echo "$headers"
+          echo "$headers" | grep -qi '^cross-origin-opener-policy: same-origin' \
+            || { echo "::error::COOP manquant : le rendu Wasm multithread sera désactivé"; exit 1; }
+          echo "$headers" | grep -qi '^cross-origin-embedder-policy: require-corp' \
+            || { echo "::error::COEP manquant"; exit 1; }
+          curl -fsS "$PUBLIC_URL/sw.js" | grep -q "BUILD_VERSION = '"
+          wasm=$(curl -fsS "$PUBLIC_URL/precache_manifest.json" \
+            | jq -r '[.entries[].url | select(endswith(".wasm") and (startswith("canvaskit/") | not))][0]')
+          curl -fsSI "$PUBLIC_URL/$wasm" | grep -qi '^content-type: application/wasm' \
+            || { echo "::error::$wasm n'est pas servi en application/wasm"; exit 1; }

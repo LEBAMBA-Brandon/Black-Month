@@ -1,0 +1,40 @@
+/// Configuration de l'application, injectée à la compilation.
+///
+/// En production, le front et l'API partagent le même domaine
+/// (`https://blackmonth.kernelmind.org` et `/api/v1`) : aucune valeur n'est
+/// nécessaire. En développement, on peut viser une autre API avec :
+///
+/// ```
+/// flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8000/api/v1
+/// ```
+abstract final class AppConfig {
+  static const String _apiBaseUrlOverride = String.fromEnvironment(
+    'API_BASE_URL',
+  );
+
+  /// Nom de l'environnement affiché dans les journaux (`dev`, `staging`, `prod`).
+  static const String environment = String.fromEnvironment(
+    'APP_ENV',
+    defaultValue: 'dev',
+  );
+
+  /// URL de base de l'API. Par défaut : même origine que la page + `/api/v1`.
+  static String get apiBaseUrl {
+    if (_apiBaseUrlOverride.isNotEmpty) return _apiBaseUrlOverride;
+    final Uri base = Uri.base;
+    if (base.scheme == 'http' || base.scheme == 'https') {
+      return '${base.origin}/api/v1';
+    }
+    // Hors navigateur (tests VM) : valeur neutre, jamais appelée en réel.
+    return 'http://localhost/api/v1';
+  }
+
+  static const Duration connectTimeout = Duration(seconds: 10);
+  static const Duration receiveTimeout = Duration(seconds: 15);
+
+  /// Rafraîchissement de l'état de l'événement (F-18 : visible en < 30 s).
+  static const Duration eventStatusPollInterval = Duration(seconds: 20);
+
+  /// Taille d'un lot envoyé à `POST /sync` (section 9.2).
+  static const int syncBatchSize = 50;
+}
