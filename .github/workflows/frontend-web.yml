@@ -151,12 +151,40 @@ jobs:
       run:
         working-directory: .
     steps:
+      # Tant que le serveur n'est pas configuré (pas encore de VPS), le
+      # déploiement est sauté proprement au lieu de mettre la CI en rouge.
+      # Une configuration incomplète, elle, reste une erreur.
+      - name: Serveur de déploiement configuré ?
+        id: config
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+          USER: ${{ secrets.VPS_USER }}
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+        run: |
+          missing=""
+          for name in HOST USER SSH_KEY KNOWN_HOSTS DEPLOY_PATH; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ "$missing" = " HOST USER SSH_KEY KNOWN_HOSTS DEPLOY_PATH" ]; then
+            echo "::notice title=Déploiement sauté::Aucun serveur configuré pour l'environnement « ${{ github.event_name == 'workflow_dispatch' && inputs.environment || 'staging' }} ». Le build est disponible en artefact (web-build)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif [ -n "$missing" ]; then
+            echo "::error title=Configuration incomplète::Il manque :$missing (secrets VPS_* et variable DEPLOY_PATH de l'environnement)."
+            exit 1
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/download-artifact@v4
+        if: steps.config.outputs.ready == 'true'
         with:
           name: web-build
           path: web
 
       - name: Clé SSH
+        if: steps.config.outputs.ready == 'true'
         env:
           SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
@@ -170,6 +198,7 @@ jobs:
       # le lien « current ». Les 5 dernières versions restent pour un retour
       # arrière instantané (ln -sfn vers une ancienne release).
       - name: Envoi et bascule
+        if: steps.config.outputs.ready == 'true'
         env:
           HOST: ${{ secrets.VPS_HOST }}
           USER: ${{ secrets.VPS_USER }}
@@ -177,7 +206,6 @@ jobs:
           RELEASE: ${{ github.sha }}
         run: |
           set -euo pipefail
-          test -n "$DEPLOY_PATH" || { echo "::error::Variable DEPLOY_PATH manquante"; exit 1; }
           SSH="ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes"
           $SSH "$USER@$HOST" "mkdir -p '$DEPLOY_PATH/releases/$RELEASE'"
           rsync -az --delete -e "$SSH" web/ "$USER@$HOST:$DEPLOY_PATH/releases/$RELEASE/"
@@ -187,6 +215,7 @@ jobs:
             cd '$DEPLOY_PATH/releases' && ls -1t | tail -n +6 | xargs -r rm -rf"
 
       - name: Vérification après déploiement
+        if: steps.config.outputs.ready == 'true'
         env:
           PUBLIC_URL: ${{ vars.PUBLIC_URL }}
         run: |
