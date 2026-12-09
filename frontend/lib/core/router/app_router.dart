@@ -5,7 +5,10 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../features/auth/domain/auth_user.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/login_screen.dart';
+import '../../features/auth/presentation/registration/register_screen.dart';
 import '../../features/games/presentation/games_hub_screen.dart';
+import '../../features/legal/domain/legal_documents.dart';
+import '../../features/legal/presentation/legal_document_screen.dart';
 import '../../features/staff/presentation/staff_home_screen.dart';
 import '../../features/waiting_room/domain/event_status.dart';
 import '../../features/waiting_room/presentation/event_status_controller.dart';
@@ -65,6 +68,21 @@ GoRouter appRouter(Ref ref) {
         path: RoutePaths.login,
         builder: (BuildContext context, GoRouterState state) =>
             const LoginScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.register,
+        builder: (BuildContext context, GoRouterState state) =>
+            const RegisterScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.terms,
+        builder: (BuildContext context, GoRouterState state) =>
+            const LegalDocumentScreen(document: LegalDocuments.terms),
+      ),
+      GoRoute(
+        path: RoutePaths.privacy,
+        builder: (BuildContext context, GoRouterState state) =>
+            const LegalDocumentScreen(document: LegalDocuments.privacy),
       ),
       GoRoute(
         path: RoutePaths.waitingRoom,

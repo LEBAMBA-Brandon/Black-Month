@@ -38,6 +38,48 @@ void main() {
     });
   });
 
+  group('pages publiques', () {
+    test("un visiteur peut ouvrir l'inscription et les textes juridiques", () {
+      expect(
+        redirect('/inscription', session: const SessionSignedOut()),
+        isNull,
+      );
+      expect(
+        redirect('/legal/conditions', session: const SessionSignedOut()),
+        isNull,
+      );
+      expect(
+        redirect('/legal/confidentialite', session: const SessionUnknown()),
+        isNull,
+      );
+    });
+
+    test('lien direct vers /inscription : y revient après le splash', () {
+      expect(
+        redirect('/inscription', session: const SessionUnknown()),
+        '/splash?from=%2Finscription',
+      );
+      expect(
+        redirect(
+          '/splash?from=%2Finscription',
+          session: const SessionSignedOut(),
+        ),
+        '/inscription',
+      );
+    });
+
+    test("inscription terminée : direction la salle d'attente", () {
+      expect(
+        redirect(
+          '/inscription',
+          session: participant,
+          phase: EventPhase.waiting,
+        ),
+        RoutePaths.waitingRoom,
+      );
+    });
+  });
+
   group('participant', () {
     test('va en salle d\'attente tant que les jeux sont fermés', () {
       expect(

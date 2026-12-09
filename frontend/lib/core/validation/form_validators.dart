@@ -36,4 +36,48 @@ abstract final class FormValidators {
     if (value == null || value.trim().isEmpty) return '$label est obligatoire.';
     return null;
   }
+
+  /// Lettres (accents compris), espaces, tirets et apostrophes.
+  static final RegExp _name = RegExp(
+    r"^[\p{L}][\p{L}\p{M}' \-]*$",
+    unicode: true,
+  );
+
+  static String? personName(String? value, {required String label}) {
+    final String v = value?.trim() ?? '';
+    if (v.isEmpty) return '$label est obligatoire.';
+    if (v.length > 60) return '$label : 60 caractères au maximum.';
+    if (!_name.hasMatch(v)) {
+      return '$label : lettres, espaces, tirets et apostrophes uniquement.';
+    }
+    return null;
+  }
+
+  /// Téléphone facultatif : 8 à 15 chiffres, `+` initial accepté
+  /// (ex. +241 77 12 34 56).
+  static String? optionalPhone(String? value) {
+    final String v = (value ?? '').replaceAll(RegExp(r'[\s.\-()]'), '');
+    if (v.isEmpty) return null;
+    if (!RegExp(r'^\+?[0-9]{8,15}$').hasMatch(v)) {
+      return 'Numéro invalide (exemple : +241 77 12 34 56).';
+    }
+    return null;
+  }
+
+  static String? optionalText(String? value, {int maxLength = 120}) {
+    if ((value?.trim().length ?? 0) > maxLength) {
+      return '$maxLength caractères au maximum.';
+    }
+    return null;
+  }
+
+  /// Code de vérification : exactement 6 chiffres (F-03).
+  static String? verificationCode(String? value) {
+    final String v = value?.trim() ?? '';
+    if (v.isEmpty) return 'Saisissez le code reçu par email.';
+    if (!RegExp(r'^[0-9]{6}$').hasMatch(v)) {
+      return 'Le code contient 6 chiffres.';
+    }
+    return null;
+  }
 }

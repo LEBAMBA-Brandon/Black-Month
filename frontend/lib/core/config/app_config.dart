@@ -29,6 +29,15 @@ abstract final class AppConfig {
     return 'http://localhost/api/v1';
   }
 
+  /// Clé publique Cloudflare Turnstile (F-08). Par défaut : clé de TEST
+  /// officielle de Cloudflare, qui valide toujours (le back doit alors
+  /// utiliser la clé secrète de test). En recette/production, la CI passe la
+  /// vraie clé : `--dart-define=TURNSTILE_SITE_KEY=...`.
+  static const String turnstileSiteKey = String.fromEnvironment(
+    'TURNSTILE_SITE_KEY',
+    defaultValue: '1x00000000000000000000AA',
+  );
+
   static const Duration connectTimeout = Duration(seconds: 10);
   static const Duration receiveTimeout = Duration(seconds: 15);
 

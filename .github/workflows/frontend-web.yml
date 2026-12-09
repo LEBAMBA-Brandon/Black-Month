@@ -113,12 +113,17 @@ jobs:
       # --no-web-resources-cdn : canvaskit/skwasm servis par notre domaine
       #                          (CSP 'self' + COEP require-corp bloquent gstatic).
       - name: flutter build web --wasm
+        env:
+          # Variable de dépôt (Settings > Secrets and variables > Actions >
+          # Variables). Absente : clé de TEST Cloudflare, qui valide toujours.
+          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
         run: |
           flutter build web --release --wasm \
             --web-content-hash \
             --no-web-resources-cdn \
             --base-href / \
-            --dart-define=APP_ENV=${{ steps.target.outputs.env }}
+            --dart-define=APP_ENV=${{ steps.target.outputs.env }} \
+            --dart-define=TURNSTILE_SITE_KEY="${TURNSTILE_SITE_KEY:-1x00000000000000000000AA}"
 
       - name: Version du service worker
         run: dart run tool/stamp_service_worker.dart build/web

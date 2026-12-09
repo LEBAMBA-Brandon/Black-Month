@@ -1,10 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/errors/app_failure.dart';
 import '../../../core/layout/breakpoints.dart';
+import '../../../core/router/route_paths.dart';
 import '../../../core/validation/form_validators.dart';
+import '../../../core/widgets/form_error_message.dart';
 import '../../../core/widgets/state_views.dart';
 import 'login_controller.dart';
 
@@ -20,9 +23,36 @@ class LoginScreen extends StatelessWidget {
         maxWidth: 440,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[BrandTitle(), SizedBox(height: 32), _LoginCard()],
+          children: <Widget>[
+            BrandTitle(),
+            SizedBox(height: 32),
+            _LoginCard(),
+            SizedBox(height: 16),
+            _RegisterLink(),
+          ],
         ),
       ),
+    );
+  }
+}
+
+/// Lien vers l'inscription, l'entrée principale des participants.
+class _RegisterLink extends StatelessWidget {
+  const _RegisterLink();
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: <Widget>[
+        Text('Pas encore inscrit ?', style: theme.textTheme.bodyMedium),
+        TextButton(
+          onPressed: () => context.go(RoutePaths.register),
+          child: const Text('Créer mon compte'),
+        ),
+      ],
     );
   }
 }
@@ -143,7 +173,13 @@ class _LoginFormState extends ConsumerState<_LoginForm> {
             ),
             if (globalError != null) ...<Widget>[
               const SizedBox(height: 16),
-              _FormErrorMessage(failure: globalError),
+              // Un 401 au login = mauvais identifiants, avec un message neutre
+              // qui ne révèle pas si le compte existe (F-09).
+              FormErrorMessage(
+                message: globalError is UnauthenticatedFailure
+                    ? 'Email ou mot de passe incorrect.'
+                    : globalError.message,
+              ),
             ],
             const SizedBox(height: 24),
             FilledButton(
@@ -156,52 +192,6 @@ class _LoginFormState extends ConsumerState<_LoginForm> {
                   : const Text('Se connecter'),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Message d'erreur sous le formulaire. Un 401 au login = mauvais identifiants,
-/// avec un message neutre qui ne révèle pas si le compte existe (F-09).
-class _FormErrorMessage extends StatelessWidget {
-  const _FormErrorMessage({required this.failure});
-
-  final AppFailure failure;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final String text = switch (failure) {
-      UnauthenticatedFailure() => 'Email ou mot de passe incorrect.',
-      _ => failure.message,
-    };
-    return Semantics(
-      liveRegion: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: theme.colorScheme.errorContainer,
-          borderRadius: const BorderRadius.all(Radius.circular(12)),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: <Widget>[
-              Icon(
-                Icons.error_outline_rounded,
-                color: theme.colorScheme.onErrorContainer,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  text,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onErrorContainer,
-                  ),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

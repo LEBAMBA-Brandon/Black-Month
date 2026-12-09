@@ -136,7 +136,17 @@ def main() -> int:
 
     handler = partial(FlutterWebHandler, directory=str(root))
     # 127.0.0.1 uniquement : rien n'est exposé au réseau local.
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), handler)
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", args.port), handler)
+    except OSError as error:
+        # WinError 10013 / 10048 : port déjà utilisé ou réservé par Windows.
+        print(
+            f"Impossible d'utiliser le port {args.port} ({error.strerror}).\n"
+            "Un autre serveur l'utilise peut-être déjà (fermez-le avec Ctrl+C), "
+            f"ou choisissez un autre port : python tool/serve_web.py \"{args.directory}\" --port 8090",
+            file=sys.stderr,
+        )
+        return 1
     print(f"Black Month Science : http://127.0.0.1:{args.port}  (dossier {root})")
     print("Ctrl+C pour arrêter.")
     try:

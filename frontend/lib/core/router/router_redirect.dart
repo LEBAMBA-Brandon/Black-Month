@@ -35,17 +35,25 @@ String? resolveRedirect({
   final String path = location.path;
   final String? from = location.queryParameters[RoutePaths.fromParam];
 
+  // Textes juridiques : lisibles par tous, connecté ou non (section 12.3).
+  if (_isLegalPath(path)) return null;
+
   switch (session) {
     case SessionUnknown():
       if (path == RoutePaths.splash) return null;
       return _withFrom(RoutePaths.splash, _isEntryPath(path) ? null : location);
 
     case SessionSignedOut():
-      if (path == RoutePaths.login) return null;
-      return _withFrom(
-        RoutePaths.login,
-        _isEntryPath(path) ? _safeFrom(from) : location,
-      );
+      if (_isPublicPath(path)) return null;
+      if (_isEntryPath(path)) {
+        // Lien direct vers /inscription : après le splash, on y retourne.
+        final Uri? target = _safeFrom(from);
+        if (target != null && _isPublicPath(target.path)) {
+          return target.toString();
+        }
+        return _withFrom(RoutePaths.login, target);
+      }
+      return _withFrom(RoutePaths.login, location);
 
     case SessionSignedIn(:final UserRole role):
       final String home = role.isStaff
@@ -54,11 +62,13 @@ String? resolveRedirect({
                 ? RoutePaths.games
                 : RoutePaths.waitingRoom);
 
-      // Après connexion : retour à la page demandée, si elle est autorisée.
-      if (_isEntryPath(path)) {
+      // Après connexion (ou inscription) : retour à la page demandée, si elle
+      // est autorisée.
+      if (_isEntryPath(path) || path == RoutePaths.register) {
         final Uri? target = _safeFrom(from);
         if (target != null &&
             !_isEntryPath(target.path) &&
+            target.path != RoutePaths.register &&
             resolveRedirect(location: target, session: session, phase: phase) ==
                 null) {
           return target.toString();
@@ -93,6 +103,12 @@ bool _isEntryPath(String path) =>
     path == RoutePaths.home ||
     path == RoutePaths.splash ||
     path == RoutePaths.login;
+
+/// Pages accessibles sans compte.
+bool _isPublicPath(String path) =>
+    path == RoutePaths.login || path == RoutePaths.register;
+
+bool _isLegalPath(String path) => path.startsWith('/legal/');
 
 /// N'accepte qu'un chemin interne (`/...`), jamais une URL externe :
 /// évite une redirection ouverte vers un site malveillant.

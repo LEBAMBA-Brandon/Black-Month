@@ -64,6 +64,19 @@ Les DTOs (`*_dto.dart`, `auth_dtos.dart`) suivent `/api/docs` (FastAPI). Le
 format de `POST /sync` est proposé dans `lib/core/sync/sync_api.dart` et
 doit être figé dans l'OpenAPI avec le back.
 
+L'inscription (`/inscription` : formulaire, code à 6 chiffres, liste
+d'attente) s'appuie sur le contrat proposé dans
+[`docs/api/inscription.md`](docs/api/inscription.md), à valider avec le back.
+
+### Cloudflare Turnstile
+
+Sans réglage, l'appli utilise la clé de **test** officielle de Cloudflare
+(`1x00000000000000000000AA`), qui valide toujours : le back doit alors utiliser
+la clé secrète de test `1x0000000000000000000000000000000AA`. Pour la recette
+et la production, créez un widget Turnstile sur Cloudflare et ajoutez sa clé
+publique dans GitHub : *Settings > Secrets and variables > Actions > Variables*,
+nom `TURNSTILE_SITE_KEY`.
+
 ## Déploiement
 
 `.github/workflows/frontend-web.yml` à la racine du dépôt :
