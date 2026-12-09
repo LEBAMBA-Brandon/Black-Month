@@ -10,21 +10,80 @@
 // flutter_js/src/browser_environment.js -> { blink, gecko, webkit, unknown }.
 // Si un problème apparaît sur un moteur, passer sa valeur à false : ce
 // navigateur recevra le build JavaScript (plan B), sans changer le code Dart.
-_flutter.loader.load({
-  config: {
-    wasmAllowList: {
-      blink: true,
-      webkit: true,
-      gecko: true,
-    },
-  },
-  onEntrypointLoaded: async function (engineInitializer) {
-    const appRunner = await engineInitializer.initializeEngine();
-    const splash = document.getElementById('bm-splash');
-    if (splash) {
-      splash.classList.add('bm-hidden');
-      setTimeout(function () { splash.remove(); }, 250);
+(function () {
+  'use strict';
+
+  // Au-delà, on prévient l'utilisateur (réseau 3G lent, fichier bloqué...).
+  var SLOW_LOADING_MS = 20000;
+  var started = false;
+
+  function splash() {
+    return document.getElementById('bm-splash');
+  }
+
+  // Remplace le spinner par un message clair et un bouton « Recharger » :
+  // l'écran de chargement ne doit jamais rester figé sans explication.
+  function showLoadingProblem(message, isError) {
+    var el = splash();
+    if (!el) return;
+    el.classList.add(isError ? 'bm-error' : 'bm-slow');
+    var text = el.querySelector('p');
+    if (text) text.textContent = message;
+    if (!el.querySelector('button')) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Recharger';
+      button.addEventListener('click', function () { location.reload(); });
+      el.appendChild(button);
     }
-    await appRunner.runApp();
-  },
-});
+  }
+
+  var slowTimer = setTimeout(function () {
+    if (!started) {
+      showLoadingProblem(
+        'Le chargement prend plus de temps que prévu. Vérifiez votre connexion, ou rechargez la page.',
+        false
+      );
+    }
+  }, SLOW_LOADING_MS);
+
+  function fail(error) {
+    clearTimeout(slowTimer);
+    console.error('Échec du démarrage de Black Month Science :', error);
+    showLoadingProblem(
+      "L'application n'a pas pu démarrer. Rechargez la page ; si le problème continue, essayez un autre navigateur.",
+      true
+    );
+  }
+
+  try {
+    _flutter.loader
+      .load({
+        config: {
+          wasmAllowList: {
+            blink: true,
+            webkit: true,
+            gecko: true,
+          },
+        },
+        onEntrypointLoaded: async function (engineInitializer) {
+          try {
+            var appRunner = await engineInitializer.initializeEngine();
+            started = true;
+            clearTimeout(slowTimer);
+            var el = splash();
+            if (el) {
+              el.classList.add('bm-hidden');
+              setTimeout(function () { el.remove(); }, 250);
+            }
+            await appRunner.runApp();
+          } catch (error) {
+            fail(error);
+          }
+        },
+      })
+      .catch(fail);
+  } catch (error) {
+    fail(error);
+  }
+})();

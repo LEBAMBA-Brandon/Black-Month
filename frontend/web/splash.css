@@ -43,3 +43,23 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   .bm-spinner { animation-duration: 3s; }
 }
+
+/* Chargement lent ou en échec : message lisible + bouton « Recharger ». */
+#bm-splash p { max-width: 32rem; padding: 0 24px; text-align: center; line-height: 1.5; }
+#bm-splash.bm-error .bm-spinner { display: none; }
+#bm-splash.bm-error p { color: #ba1a1a; }
+@media (prefers-color-scheme: dark) {
+  #bm-splash.bm-error p { color: #ffb4ab; }
+}
+#bm-splash button {
+  font: inherit;
+  font-weight: 600;
+  padding: 12px 28px;
+  min-height: 48px;
+  border: none;
+  border-radius: 14px;
+  background: #009e60;
+  color: #ffffff;
+  cursor: pointer;
+}
+#bm-splash button:focus-visible { outline: 3px solid #fcd116; outline-offset: 2px; }

@@ -37,6 +37,20 @@ flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8000/api/v1
 `flutter test` et `flutter build web` échouent en local sur `impellerc.exe`
 (shaders de `material_ui`). La CI GitHub Actions les exécute sous Linux.
 
+### Tester le build de la CI sur ce PC
+
+Téléchargez l'artefact `web-build` (onglet Actions > une exécution >
+Artifacts), dézippez-le, puis :
+
+```powershell
+python tool/serve_web.py "$HOME\Downloads\web-build"
+```
+
+N'utilisez pas `python -m http.server` : sous Windows il envoie `.mjs` en
+`text/plain` et l'appli reste bloquée au chargement. `serve_web.py` envoie
+les bons types MIME et les en-têtes COOP/COEP, et répond 503 sur `/api`
+tant qu'il n'y a pas de back.
+
 Build de production (fait par la CI) :
 
 ```powershell
