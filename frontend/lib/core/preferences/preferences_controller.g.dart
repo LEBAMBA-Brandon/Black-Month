@@ -150,7 +150,7 @@ final class PreferencesControllerProvider
 }
 
 String _$preferencesControllerHash() =>
-    r'a122752c3793a2577f4acfdb433621126e99e0d3';
+    r'90bcd8f3ac3ffee8c81db57552798a645dbca131';
 
 /// Langue, thème et intro vue.
 ///
