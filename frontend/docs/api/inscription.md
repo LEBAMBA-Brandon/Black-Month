@@ -1,9 +1,9 @@
 # Contrat d'API : inscription (lot « Inscription »)
 
-Proposition du front pour le back FastAPI. Le cahier des charges (sections
+Contrat implémenté par le back Laravel (`backend/`). Le cahier des charges (sections
 4.1, 5.1, 8, 10) fixe les règles ; ce document précise les corps JSON que le
 front envoie et attend. **Une fois validé, il doit être reporté dans
-l'OpenAPI (`/api/docs`), qui fait foi.**
+les tests de `backend/tests/Feature/Auth`, qui font foi.**
 
 Toutes les routes sont sous `/api/v1`, en JSON `snake_case`. Les erreurs ont
 la forme unique de la section 8.1 :

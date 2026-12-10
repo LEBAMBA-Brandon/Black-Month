@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <env name="APP_KEY" value="base64:dGVzdC1hcHAta2V5LWJsYWNrLW1vbnRoLTMyLWJ5dGU="/>
+        <env name="APP_URL" value="https://blackmonth.test"/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BROADCAST_CONNECTION" value="null"/>
+        <env name="CACHE_STORE" value="array"/>
+        <!-- Base PostgreSQL de test (section 13.1) : jamais SQLite, car les
+             verrous FOR UPDATE SKIP LOCKED doivent être testés pour de vrai.
+             En local : docker (voir README) ; en CI : service postgres. -->
+        <env name="DB_CONNECTION" value="pgsql"/>
+        <env name="DB_HOST" value="127.0.0.1"/>
+        <env name="DB_PORT" value="55432"/>
+        <env name="DB_DATABASE" value="blackmonth_test"/>
+        <env name="DB_USERNAME" value="blackmonth"/>
+        <env name="DB_PASSWORD" value="blackmonth_test"/>
+        <env name="DB_URL" value=""/>
+        <env name="HASH_DRIVER" value="argon2id"/>
+        <env name="ARGON_MEMORY" value="1024"/>
+        <env name="ARGON_TIME" value="1"/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <!-- Clés de TEST uniquement (32 octets chacune). -->
+        <env name="BM_DATA_ENCRYPTION_KEY" value="base64:dGVzdC1kYXRhLWtleS1ibGFjay1tb250aC0zMmJ5dGU="/>
+        <env name="BM_EMAIL_HASH_KEY" value="base64:dGVzdC1oYXNoLWtleS1ibGFjay1tb250aC0zMmJ5dGU="/>
+        <env name="BM_TICKET_HMAC_KEY" value="base64:dGVzdC10aWNrLWtleS1ibGFjay1tb250aC0zMmJ5dGU="/>
+        <env name="BM_JWT_SECRET" value="base64:dGVzdC1qd3Qta2V5LWJsYWNrLW1vbnRoLTMyLWJ5dGU="/>
+        <env name="BM_REFRESH_COOKIE_SECURE" value="true"/>
+        <env name="PULSE_ENABLED" value="false"/>
+        <env name="TELESCOPE_ENABLED" value="false"/>
+        <env name="NIGHTWATCH_ENABLED" value="false"/>
+    </php>
+</phpunit>

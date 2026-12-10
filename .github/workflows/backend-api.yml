@@ -1,0 +1,91 @@
+# API Laravel : style, audit des dépendances et tests sur un vrai PostgreSQL.
+#
+# - Pull request / push sur main touchant backend/ : contrôle complet.
+# Les tests tournent sur PostgreSQL (jamais SQLite) : les verrous
+# FOR UPDATE SKIP LOCKED de l'attribution des places doivent être testés
+# pour de vrai (section 13.1 du cahier des charges).
+#
+# Le déploiement sur le VPS sera ajouté avec l'installation de PHP-FPM et
+# PostgreSQL sur le serveur (lot suivant).
+name: backend-api
+
+on:
+  pull_request:
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-api.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-api.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: backend
+
+jobs:
+  tests:
+    name: Style, audit et tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: blackmonth
+          POSTGRES_PASSWORD: blackmonth_test
+          POSTGRES_DB: blackmonth_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U blackmonth"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # phpunit.xml vise le port 55432 (Docker en local) ; ici, le service.
+      DB_PORT: '5432'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_pgsql, pgsql, gd, sodium, intl, mbstring
+          coverage: none
+          tools: composer:v2
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: composer-
+
+      - name: composer install
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Argon2id disponible
+        run: php -r 'exit(defined("PASSWORD_ARGON2ID") ? 0 : 1);'
+
+      - name: Style (Pint)
+        run: vendor/bin/pint --test
+
+      # Dépendances analysées en CI (section 10.4).
+      - name: Audit de sécurité des dépendances
+        run: composer audit --no-interaction
+
+      - name: Tests (PHPUnit sur PostgreSQL)
+        run: php artisan test
