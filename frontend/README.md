@@ -80,6 +80,48 @@ nom `TURNSTILE_SITE_KEY`.
 ## Déploiement
 
 `.github/workflows/frontend-web.yml` à la racine du dépôt :
-PR = analyse, tests, build Wasm ; push sur `main` = recette ; lancement manuel
-= production (environnement protégé). Secrets et variables listés en tête
-du workflow.
+PR = analyse, tests, build Wasm ; push sur `main` = recette (`staging`) ;
+lancement manuel = production (environnement protégé).
+
+### Préparer le VPS (une seule fois)
+
+Depuis PowerShell, dans `E:\black_month\frontend` :
+
+1. Créer la clé SSH réservée à GitHub Actions (appuyer deux fois sur Entrée
+   quand une phrase de passe est demandée) :
+
+   ```powershell
+   ssh-keygen -t ed25519 -C "github-actions-blackmonth" -f "$HOME\.ssh\blackmonth_deploy"
+   ```
+
+2. Envoyer le dossier `deploy/` et la clé **publique** (`.pub`) sur le VPS :
+
+   ```powershell
+   scp -r deploy "$HOME\.ssh\blackmonth_deploy.pub" root@<IP_DU_VPS>:/root/
+   ```
+
+3. Lancer le script d'installation (le mot de passe root est demandé) :
+
+   ```powershell
+   ssh root@<IP_DU_VPS> "sed -i 's/\r$//' /root/deploy/vps/setup_vps.sh && bash /root/deploy/vps/setup_vps.sh --ssh-key-file /root/blackmonth_deploy.pub"
+   ```
+
+   Sans `--domain`, le site est servi sur `https://<ip-avec-tirets>.sslip.io`,
+   un nom gratuit qui pointe déjà vers le VPS. Avec un vrai domaine, créer
+   d'abord l'enregistrement DNS A vers l'IP, puis ajouter `--domain`.
+
+4. Dans GitHub : *Settings > Environments > New environment* `staging`, puis
+   y recopier les **secrets** et **variables** affichés à la fin du script.
+   Pour `VPS_SSH_KEY`, copier la clé **privée** :
+
+   ```powershell
+   Get-Content "$HOME\.ssh\blackmonth_deploy" -Raw | Set-Clipboard
+   ```
+
+5. Relancer le workflow (*Actions > dernière exécution > Re-run all jobs*) :
+   le job `deploy` envoie le build et vérifie les en-têtes en ligne.
+
+L'API est attendue sur `http://127.0.0.1:8000` du VPS (option
+`--api-upstream`) : le back n'a qu'à publier son conteneur sur ce port.
+Tant qu'elle ne tourne pas, `/api/*` répond un JSON 503 que l'appli affiche
+proprement.

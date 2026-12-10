@@ -1,7 +1,7 @@
 /// Configuration de l'application, injectée à la compilation.
 ///
 /// En production, le front et l'API partagent le même domaine
-/// (`https://blackmonth.kernelmind.org` et `/api/v1`) : aucune valeur n'est
+/// (ex. `https://77-216-241-18.sslip.io` et `/api/v1`) : aucune valeur n'est
 /// nécessaire. En développement, on peut viser une autre API avec :
 ///
 /// ```

@@ -1,28 +1,20 @@
 # Nginx : appli Flutter (Wasm + JS de secours) et API sous le même domaine.
-# Section 6 et 10.4 du cahier des charges. À monter dans le conteneur nginx
-# du docker-compose du back : /etc/nginx/conf.d/blackmonth.conf
+# Section 6 et 10.4 du cahier des charges.
 #
-# Les fichiers de build/web sont copiés par le workflow GitHub Actions
-# (.github/workflows/frontend-web.yml) dans <DEPLOY_PATH>/releases/<sha>,
-# puis le lien <DEPLOY_PATH>/current bascule d'un coup (déploiement atomique).
-
-# Types MIME indispensables : sans application/wasm, le navigateur refuse la
-# compilation en streaming et Flutter retombe sur le build JavaScript.
-types {
-    application/wasm        wasm;
-    application/javascript  mjs;
-}
-
-# Recette et production sur le même VPS, chacune dans son dossier.
-map $host $bm_root {
-    staging.blackmonth.kernelmind.org  /var/www/blackmonth-staging/current;
-    default                            /var/www/blackmonth/current;
-}
+# MODÈLE : deploy/vps/setup_vps.sh remplace les marqueurs puis installe le
+# résultat dans /etc/nginx/sites-available/blackmonth-<env>.conf :
+#   {{DOMAIN}}        nom de domaine (ex. 77-216-241-18.sslip.io)
+#   {{ROOT}}          dossier servi : <DEPLOY_PATH>/current
+#   {{API_UPSTREAM}}  API FastAPI (ex. http://127.0.0.1:8000)
+#
+# Le workflow GitHub Actions (.github/workflows/frontend-web.yml) copie le
+# build dans <DEPLOY_PATH>/releases/<sha>, puis bascule le lien
+# <DEPLOY_PATH>/current d'un coup (déploiement atomique).
 
 server {
     listen 80;
     listen [::]:80;
-    server_name blackmonth.kernelmind.org staging.blackmonth.kernelmind.org;
+    server_name {{DOMAIN}};
 
     location /.well-known/acme-challenge/ { root /var/www/certbot; }
     location / { return 301 https://$host$request_uri; }
@@ -32,12 +24,20 @@ server {
     listen 443 ssl;
     listen [::]:443 ssl;
     http2 on;
-    server_name blackmonth.kernelmind.org staging.blackmonth.kernelmind.org;
+    server_name {{DOMAIN}};
 
-    ssl_certificate     /etc/letsencrypt/live/blackmonth.kernelmind.org/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/blackmonth.kernelmind.org/privkey.pem;
+    ssl_certificate     /etc/letsencrypt/live/{{DOMAIN}}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/{{DOMAIN}}/privkey.pem;
 
-    root $bm_root;
+    # Types MIME indispensables : sans application/wasm, le navigateur refuse
+    # la compilation en streaming et Flutter retombe sur le build JavaScript.
+    include /etc/nginx/mime.types;
+    types {
+        application/wasm        wasm;
+        application/javascript  mjs;
+    }
+
+    root {{ROOT}};
     index index.html;
 
     gzip on;
@@ -52,7 +52,11 @@ server {
 
     # --- API FastAPI ---------------------------------------------------------
     location ^~ /api/ {
-        proxy_pass http://api:8000;
+        proxy_pass {{API_UPSTREAM}};
+        # API arrêtée ou pas encore installée : réponse JSON que l'appli sait
+        # afficher (« Le serveur rencontre un souci »), jamais une page HTML.
+        proxy_intercept_errors on;
+        error_page 502 503 504 = @api_down;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -65,10 +69,16 @@ server {
     # Pages publiques des fiches (HTML léger Jinja2, F-21) : servies par l'API,
     # sans Flutter, donc sans COEP.
     location ^~ /f/ {
-        proxy_pass http://api:8000;
+        proxy_pass {{API_UPSTREAM}};
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location @api_down {
+        default_type application/json;
+        add_header Cache-Control "no-store" always;
+        return 503 '{"error":{"code":"SERVER_ERROR","message":"Service momentanément indisponible.","fields":{}}}';
     }
 
     # --- Appli Flutter -------------------------------------------------------
