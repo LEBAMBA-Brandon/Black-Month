@@ -22,7 +22,7 @@ class RegistrationController extends Controller
         $cooldown = $this->registration->register($request->validated(), $request->ip());
 
         return response()->json([
-            'message' => RegistrationService::NEUTRAL_MESSAGE,
+            'message' => __(RegistrationService::NEUTRAL_MESSAGE),
             'resend_available_in' => $cooldown,
         ], 202);
     }
@@ -33,7 +33,7 @@ class RegistrationController extends Controller
         $cooldown = $this->registration->resendCode($request->validated('email'));
 
         return response()->json([
-            'message' => RegistrationService::NEUTRAL_RESEND_MESSAGE,
+            'message' => __(RegistrationService::NEUTRAL_RESEND_MESSAGE),
             'resend_available_in' => $cooldown,
         ], 202);
     }

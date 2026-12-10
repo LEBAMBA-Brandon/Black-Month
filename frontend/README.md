@@ -8,17 +8,25 @@ PWA du cahier des charges, section 6.1 : Flutter 3.50 / Dart 3.14, Riverpod
 
 ```
 lib/
-  core/        config, thème, erreurs (sealed AppFailure), réseau (Dio,
-               jeton, refresh), stockage local, file de synchro hors ligne,
-               router à gardes, pont navigateur (package:web, compatible Wasm)
+  core/        config, thème (palette Gabon × Royaume-Uni, BrandColors),
+               logo (CustomPainter), l10n (anglais / français), préférences
+               (langue, thème, intro vue), animations (motion/), erreurs
+               (sealed AppFailure), réseau (Dio, jeton, refresh, langue),
+               stockage local, synchro hors ligne, router à gardes, pont
+               navigateur (package:web, compatible Wasm)
   features/
-    auth/          connexion, session (data/ domain/ presentation/)
-    waiting_room/  état de l'événement, compte à rebours calé sur le serveur
-    games/         accueil des jeux (écrans de jeu : lot « Jeux »)
+    auth/          inscription, connexion, session (data/ domain/ presentation/)
+    waiting_room/  compte à rebours animé calé sur l'heure du serveur
+    intro/         animation d'ouverture, jouée une fois par ouverture
+    games/         accueil, Quiz et QCM (chrono, verdict, bilan), classement
+    profile/       profil joueur : scores, temps de jeu, précision, préférences
+    admin/         tableau de bord, démo « dans 10 min », participants
     staff/         accueil du staff, filtré par rôle
+    legal/         confidentialité et conditions, en anglais et en français
 web/           index.html, flutter_bootstrap.js (wasmAllowList), sw.js, pwa.js
 deploy/nginx/  en-têtes COOP/COEP/CSP, cache, proxy /api
-tool/          stamp_service_worker.dart (version du service worker)
+tool/          stamp_service_worker.dart (version du service worker),
+               make_icons.py (logo SVG, favicon, icônes PWA), serve_web.py
 ```
 
 ## Commandes

@@ -2,11 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/layout/breakpoints.dart';
 import '../../../../core/router/route_paths.dart';
+import '../../../../core/widgets/settings_buttons.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../waiting_room/domain/event_status.dart';
 import '../../../waiting_room/presentation/event_status_controller.dart';
+import '../auth_strings.dart';
 import '../registration_controller.dart';
 import 'registration_form_view.dart';
 import 'registration_status_views.dart';
@@ -28,7 +31,8 @@ class RegisterScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Inscription'),
+        title: Text(context.s.registerTitle),
+        actions: const <Widget>[SettingsButtons(), SizedBox(width: 8)],
         leading: step is FormStep
             ? BackButton(onPressed: () => context.go(RoutePaths.login))
             : null,
@@ -48,8 +52,8 @@ class RegisterScreen extends ConsumerWidget {
               WaitlistedStep(:final position) => WaitlistedView(
                 position: position,
               ),
-              CompletedStep() => const AppLoadingView(
-                label: 'Préparation de votre billet…',
+              CompletedStep() => AppLoadingView(
+                label: context.s.preparingTicket,
               ),
             },
           ),
@@ -123,11 +127,11 @@ class _AlreadyRegisteredLinks extends ConsumerWidget {
       children: <Widget>[
         TextButton(
           onPressed: () => context.go(RoutePaths.login),
-          child: const Text('Déjà inscrit ? Se connecter'),
+          child: Text(context.s.alreadyRegistered),
         ),
         TextButton(
           onPressed: () => _askEmailForCode(context, ref),
-          child: const Text('J\'ai déjà reçu un code'),
+          child: Text(context.s.alreadyHaveCode),
         ),
       ],
     );

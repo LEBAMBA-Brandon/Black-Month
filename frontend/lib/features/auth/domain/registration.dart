@@ -13,11 +13,6 @@ enum AgeGroup {
     AgeGroup.under18 => 'under_18',
     AgeGroup.adult => 'adult',
   };
-
-  String get label => switch (this) {
-    AgeGroup.under18 => 'Moins de 18 ans',
-    AgeGroup.adult => '18 ans et plus',
-  };
 }
 
 /// Données saisies dans le formulaire d'inscription. Le mot de passe ne vit

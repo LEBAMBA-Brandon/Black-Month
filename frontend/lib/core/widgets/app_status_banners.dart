@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_strings.dart';
+
 import '../platform/platform_providers.dart';
 import '../sync/sync_controller.dart';
 import '../theme/app_theme.dart';
@@ -48,12 +50,11 @@ class _SyncBanner extends ConsumerWidget {
     final ThemeData theme = Theme.of(context);
     final StatusColors status = context.statusColors;
     final int n = sync.pendingCount;
-    final String actions = n <= 1
-        ? '$n action en attente'
-        : '$n actions en attente';
+    final AppStrings s = context.s;
+    final String actions = s.pendingActions(n);
     final String text = online
-        ? (sync.isSyncing ? 'Synchronisation… $actions' : actions)
-        : (n == 0 ? 'Hors ligne' : 'Hors ligne — $actions');
+        ? (sync.isSyncing ? s.syncing(actions) : actions)
+        : (n == 0 ? s.offline : s.offlineWith(actions));
 
     return Material(
       color: online ? theme.colorScheme.secondaryContainer : status.warning,
@@ -117,7 +118,7 @@ class _RejectedBanner extends ConsumerWidget {
       actions: <Widget>[
         TextButton(
           onPressed: ref.read(syncControllerProvider.notifier).dismissRejected,
-          child: const Text('J\'ai compris'),
+          child: Text(context.s.gotIt),
         ),
       ],
     );
@@ -146,7 +147,7 @@ class _UpdateBanner extends ConsumerWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Une nouvelle version est disponible.',
+                  context.s.updateAvailable,
                   style: theme.textTheme.labelLarge?.copyWith(
                     color: theme.colorScheme.onTertiaryContainer,
                   ),
@@ -154,7 +155,7 @@ class _UpdateBanner extends ConsumerWidget {
               ),
               TextButton(
                 onPressed: ref.read(appUpdateProvider.notifier).apply,
-                child: const Text('Mettre à jour'),
+                child: Text(context.s.update),
               ),
             ],
           ),

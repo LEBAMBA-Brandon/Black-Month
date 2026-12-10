@@ -135,7 +135,7 @@ final class TokenRefresherProvider
   }
 }
 
-String _$tokenRefresherHash() => r'5ac27862d536359095c9931b7a830e397ddb6dc0';
+String _$tokenRefresherHash() => r'f697a4ee5dc42d1a3e0c52aa1d773b2cd110955c';
 
 /// Client HTTP unique de l'appli : base URL, délais, jeton, erreurs.
 
@@ -180,4 +180,4 @@ final class DioProvider extends $FunctionalProvider<Dio, Dio, Dio>
   }
 }
 
-String _$dioHash() => r'1dc82852271e8ba06c0aaa1acf79ccccb9eb4ce5';
+String _$dioHash() => r'd92dde175f546e649ae548c0e680ea51013281d9';

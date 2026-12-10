@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/router/route_paths.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/validation/form_validators.dart';
 import '../../../../core/widgets/form_error_message.dart';
 import '../../../waiting_room/domain/event_status.dart';
+import '../auth_strings.dart';
 import '../registration_controller.dart';
 
 /// Compteur de places restantes, relu toutes les 20 s (F-05).
@@ -28,9 +30,7 @@ class SeatsRemainingBanner extends StatelessWidget {
 
     if (e == null) {
       return Text(
-        isLoading
-            ? 'Chargement des places disponibles…'
-            : 'Nombre de places indisponible pour le moment.',
+        isLoading ? context.s.seatsLoading : context.s.seatsUnavailable,
         textAlign: TextAlign.center,
         style: theme.textTheme.bodyMedium?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
@@ -47,11 +47,7 @@ class SeatsRemainingBanner extends StatelessWidget {
     final Color foreground = seats <= 0
         ? theme.colorScheme.onErrorContainer
         : (low ? status.onWarning : theme.colorScheme.onPrimaryContainer);
-    final String label = switch (seats) {
-      <= 0 => 'Complet : il ne reste aucune place',
-      1 => 'Plus qu\'une seule place !',
-      _ => '$seats places restantes',
-    };
+    final String label = context.s.seatsRemaining(seats);
 
     return Semantics(
       liveRegion: true,
@@ -96,19 +92,16 @@ class RegistrationsFullView extends StatelessWidget {
   Widget build(BuildContext context) {
     return _InfoCard(
       icon: Icons.event_busy_rounded,
-      title: 'Inscriptions complètes',
-      message:
-          'Les 300 places ont toutes été attribuées. Vous pouvez rejoindre la '
-          'liste d\'attente : si une place se libère, vous recevrez un email '
-          'et aurez 48 heures pour la confirmer.',
+      title: context.s.fullTitle,
+      message: context.s.fullMessage,
       actions: <Widget>[
         FilledButton(
           onPressed: onJoinWaitlist,
-          child: const Text('Rejoindre la liste d\'attente'),
+          child: Text(context.s.joinWaitlist),
         ),
         TextButton(
           onPressed: () => context.go(RoutePaths.login),
-          child: const Text('Déjà inscrit ? Se connecter'),
+          child: Text(context.s.alreadyRegistered),
         ),
       ],
     );
@@ -123,14 +116,12 @@ class RegistrationClosedView extends StatelessWidget {
   Widget build(BuildContext context) {
     return _InfoCard(
       icon: Icons.lock_clock_rounded,
-      title: 'Inscriptions fermées',
-      message:
-          'Les inscriptions ne sont pas ouvertes pour le moment. Revenez plus '
-          'tard ou suivez les annonces de l\'organisation.',
+      title: context.s.closedTitle,
+      message: context.s.closedMessage,
       actions: <Widget>[
         TextButton(
           onPressed: () => context.go(RoutePaths.login),
-          child: const Text('Déjà inscrit ? Se connecter'),
+          child: Text(context.s.alreadyRegistered),
         ),
       ],
     );
@@ -149,13 +140,9 @@ class SeatsFullView extends ConsumerWidget {
     );
     return _InfoCard(
       icon: Icons.hourglass_top_rounded,
-      title: 'La dernière place vient d\'être prise',
-      message:
-          'Votre adresse email est bien vérifiée, mais les 300 places sont '
-          'désormais attribuées. Rejoignez la liste d\'attente : si une place '
-          'se libère, vous recevrez un email et aurez 48 heures pour la '
-          'confirmer.',
-      error: state.failure?.message,
+      title: context.s.lastSeatTakenTitle,
+      message: context.s.lastSeatTakenMessage,
+      error: state.failure == null ? null : context.s.failure(state.failure!),
       actions: <Widget>[
         FilledButton(
           onPressed: state.isSubmitting ? null : controller.joinWaitlist,
@@ -164,13 +151,13 @@ class SeatsFullView extends ConsumerWidget {
                   dimension: 22,
                   child: CircularProgressIndicator(strokeWidth: 2.5),
                 )
-              : const Text('Rejoindre la liste d\'attente'),
+              : Text(context.s.joinWaitlist),
         ),
         TextButton(
           onPressed: state.isSubmitting
               ? null
               : () => context.go(RoutePaths.login),
-          child: const Text('Non merci'),
+          child: Text(context.s.noThanks),
         ),
       ],
     );
@@ -185,19 +172,14 @@ class WaitlistedView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String rank = position == null
-        ? ''
-        : ' Vous êtes en position $position.';
     return _InfoCard(
       icon: Icons.how_to_reg_rounded,
-      title: 'Vous êtes sur la liste d\'attente',
-      message:
-          'C\'est noté !$rank Si une place se libère, nous vous enverrons un '
-          'email : vous aurez alors 48 heures pour la confirmer.',
+      title: context.s.waitlistedTitle,
+      message: context.s.waitlistedMessage(position),
       actions: <Widget>[
         FilledButton.tonal(
           onPressed: () => context.go(RoutePaths.login),
-          child: const Text('Retour à l\'accueil'),
+          child: Text(context.s.backHome),
         ),
       ],
     );
@@ -285,26 +267,24 @@ class _ExistingCodeDialogState extends State<ExistingCodeDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('J\'ai déjà reçu un code'),
+      title: Text(context.s.alreadyHaveCode),
       content: Form(
         key: _formKey,
         child: TextFormField(
           controller: _email,
           autofocus: true,
           keyboardType: TextInputType.emailAddress,
-          decoration: const InputDecoration(
-            labelText: 'Adresse email utilisée à l\'inscription',
-          ),
-          validator: FormValidators.email,
+          decoration: InputDecoration(labelText: context.s.existingCodeEmail),
+          validator: (String? v) => FormValidators.email(v, s: context.s),
           onFieldSubmitted: (_) => _confirm(),
         ),
       ),
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Annuler'),
+          child: Text(context.s.cancel),
         ),
-        FilledButton(onPressed: _confirm, child: const Text('Continuer')),
+        FilledButton(onPressed: _confirm, child: Text(context.s.continueLabel)),
       ],
     );
   }

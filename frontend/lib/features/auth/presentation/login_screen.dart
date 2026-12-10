@@ -4,11 +4,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/errors/app_failure.dart';
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/router/route_paths.dart';
 import '../../../core/validation/form_validators.dart';
 import '../../../core/widgets/form_error_message.dart';
+import '../../../core/widgets/settings_buttons.dart';
 import '../../../core/widgets/state_views.dart';
+import 'auth_strings.dart';
 import 'login_controller.dart';
 
 /// Connexion des participants et du staff. La redirection après succès est
@@ -19,6 +22,7 @@ class LoginScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
+      appBar: _SettingsBar(),
       body: ResponsiveCenter(
         maxWidth: 440,
         child: Column(
@@ -36,6 +40,23 @@ class LoginScreen extends StatelessWidget {
   }
 }
 
+/// Barre discrète avec les boutons de langue et de thème.
+class _SettingsBar extends StatelessWidget implements PreferredSizeWidget {
+  const _SettingsBar();
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
+  @override
+  Widget build(BuildContext context) {
+    return AppBar(
+      automaticallyImplyLeading: false,
+      backgroundColor: Colors.transparent,
+      actions: const <Widget>[SettingsButtons(), SizedBox(width: 8)],
+    );
+  }
+}
+
 /// Lien vers l'inscription, l'entrée principale des participants.
 class _RegisterLink extends StatelessWidget {
   const _RegisterLink();
@@ -47,10 +68,10 @@ class _RegisterLink extends StatelessWidget {
       alignment: WrapAlignment.center,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: <Widget>[
-        Text('Pas encore inscrit ?', style: theme.textTheme.bodyMedium),
+        Text(context.s.notRegisteredYet, style: theme.textTheme.bodyMedium),
         TextButton(
           onPressed: () => context.go(RoutePaths.register),
-          child: const Text('Créer mon compte'),
+          child: Text(context.s.createAccount),
         ),
       ],
     );
@@ -70,7 +91,7 @@ class _LoginCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Text('Connexion', style: theme.textTheme.titleLarge),
+            Text(context.s.signInTitle, style: theme.textTheme.titleLarge),
             const SizedBox(height: 20),
             const _LoginForm(),
           ],
@@ -110,6 +131,7 @@ class _LoginFormState extends ConsumerState<_LoginForm> {
 
   @override
   Widget build(BuildContext context) {
+    final AppStrings s = context.s;
     final AsyncValue<void> state = ref.watch(loginControllerProvider);
     final bool loading = state.isLoading;
     final Object? error = state.error;
@@ -139,11 +161,11 @@ class _LoginFormState extends ConsumerState<_LoginForm> {
               autofillHints: const <String>[AutofillHints.email],
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
-                labelText: 'Adresse email',
+                labelText: s.emailLabel,
                 prefixIcon: const Icon(Icons.alternate_email_rounded),
                 errorText: validation?.fieldError('email'),
               ),
-              validator: FormValidators.email,
+              validator: (String? v) => FormValidators.email(v, s: s),
             ),
             const SizedBox(height: 16),
             TextFormField(
@@ -154,13 +176,11 @@ class _LoginFormState extends ConsumerState<_LoginForm> {
               textInputAction: TextInputAction.done,
               onFieldSubmitted: (_) => _submit(),
               decoration: InputDecoration(
-                labelText: 'Mot de passe',
+                labelText: s.passwordLabel,
                 prefixIcon: const Icon(Icons.lock_outline_rounded),
                 errorText: validation?.fieldError('password'),
                 suffixIcon: IconButton(
-                  tooltip: _obscure
-                      ? 'Afficher le mot de passe'
-                      : 'Masquer le mot de passe',
+                  tooltip: _obscure ? s.showPassword : s.hidePassword,
                   onPressed: () => setState(() => _obscure = !_obscure),
                   icon: Icon(
                     _obscure
@@ -169,7 +189,8 @@ class _LoginFormState extends ConsumerState<_LoginForm> {
                   ),
                 ),
               ),
-              validator: FormValidators.requiredPassword,
+              validator: (String? v) =>
+                  FormValidators.requiredPassword(v, s: s),
             ),
             if (globalError != null) ...<Widget>[
               const SizedBox(height: 16),
@@ -177,8 +198,8 @@ class _LoginFormState extends ConsumerState<_LoginForm> {
               // qui ne révèle pas si le compte existe (F-09).
               FormErrorMessage(
                 message: globalError is UnauthenticatedFailure
-                    ? 'Email ou mot de passe incorrect.'
-                    : globalError.message,
+                    ? s.wrongCredentials
+                    : s.failure(globalError),
               ),
             ],
             const SizedBox(height: 24),
@@ -189,7 +210,7 @@ class _LoginFormState extends ConsumerState<_LoginForm> {
                       dimension: 22,
                       child: CircularProgressIndicator(strokeWidth: 2.5),
                     )
-                  : const Text('Se connecter'),
+                  : Text(s.signIn),
             ),
           ],
         ),

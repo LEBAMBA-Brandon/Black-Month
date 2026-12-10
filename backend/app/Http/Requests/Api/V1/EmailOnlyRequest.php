@@ -22,9 +22,9 @@ class EmailOnlyRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.required' => 'L\'adresse email est obligatoire.',
-            'email.email' => 'Adresse email invalide.',
-            'email.string' => 'Valeur invalide.',
+            'email.required' => __('The email address is required.'),
+            'email.email' => __('Invalid email address.'),
+            'email.string' => __('Invalid value.'),
         ];
     }
 }

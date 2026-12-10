@@ -8,6 +8,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sembast/sembast.dart';
 
 import 'app.dart';
+import 'core/l10n/app_strings.dart';
+import 'core/preferences/app_preferences.dart';
+import 'core/preferences/preferences_controller.dart';
+import 'core/preferences/preferences_store.dart';
 import 'core/storage/local_database.dart';
 
 Future<void> main() async {
@@ -18,13 +22,19 @@ Future<void> main() async {
   usePathUrlStrategy();
 
   _installErrorHandlers();
+  await initializeDateFormatting('en');
   await initializeDateFormatting('fr');
 
   final Database database = await openLocalDatabase();
+  // Langue et thème lus AVANT le premier affichage : pas de flash.
+  final AppPreferences preferences = await loadInitialPreferences(database);
 
   runApp(
     ProviderScope(
-      overrides: [localDatabaseProvider.overrideWithValue(database)],
+      overrides: [
+        localDatabaseProvider.overrideWithValue(database),
+        initialPreferencesProvider.overrideWithValue(preferences),
+      ],
       child: const BlackMonthApp(),
     ),
   );
@@ -37,7 +47,7 @@ void _installErrorHandlers() {
     FlutterError.presentError(details);
   };
   PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
-    debugPrint('Erreur non gérée : $error');
+    debugPrint('Unhandled error: $error');
     return true;
   };
   if (kReleaseMode) {
@@ -56,8 +66,7 @@ class _BrokenWidget extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Text(
-          'Cette partie de l\'écran n\'a pas pu s\'afficher. '
-          'Revenez en arrière ou rechargez la page.',
+          context.s.brokenWidget,
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.error,

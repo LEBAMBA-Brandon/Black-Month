@@ -26,13 +26,6 @@ enum UserRole {
   };
 
   bool get isStaff => this != UserRole.participant;
-
-  String get label => switch (this) {
-    UserRole.participant => 'Participant',
-    UserRole.scanner => 'Scanner',
-    UserRole.editor => 'Éditeur',
-    UserRole.superAdmin => 'Super-admin',
-  };
 }
 
 /// Utilisateur connecté, tel que l'interface a besoin de le connaître.

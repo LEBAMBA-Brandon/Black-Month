@@ -36,6 +36,39 @@ l'équipe). Les règles métier et de sécurité sont les mêmes :
 Commandes : `outbox:send`, `registrations:purge` (comptes non vérifiés > 24 h),
 `event:setup` (réglages + places, idempotent), `blackmonth:keys` (clés du `.env`).
 
+## Jeux, profil et administration (version de validation)
+
+| Route | Rôle |
+|---|---|
+| `GET /games` | Les 2 jeux (quiz Vrai/Faux, QCM) avec les records du joueur |
+| `POST /games/{code}/sessions` | Nouvelle partie : 12 questions tirées au sort, sans les réponses |
+| `POST /game-sessions/{id}/ready` | Question affichée : le chrono **serveur** démarre |
+| `POST /game-sessions/{id}/answers` | Réponse (ou `null` = temps écoulé) → verdict, explication, points |
+| `POST /game-sessions/{id}/finish` | Bilan : score, précision, série, durée, record, rang |
+| `GET /me/stats` | Profil joueur : total, rang, temps de jeu, précision, par jeu, dernières parties |
+| `GET /leaderboard` | Somme des meilleurs scores par jeu (`DISTINCT ON` + `ROW_NUMBER`), prénom + initiale |
+| `GET /admin/dashboard` | Événement, inscriptions, stats des jeux, questions difficiles, 7 jours |
+| `GET /admin/participants` | Recherche (nom, email exact via son empreinte, billet), filtre, pagination, emails masqués |
+| `PATCH /admin/event` | Phase forcée (`manual_state`), inscriptions ouvertes/fermées, horaires |
+| `POST /admin/event/demo` | Démo : ouverture dans N minutes pour tout le monde (journal d'audit) |
+
+Les jeux renvoient `403 GAMES_NOT_OPEN` hors de l'ouverture ; `/admin/*` exige le
+rôle `editor` ou `super_admin` (middleware `role:`). Le score est calculé côté
+serveur : 100 points, jusqu'à +50 de rapidité (temps mesuré entre `ready` et la
+réponse, 1,5 s de tolérance réseau), jusqu'à +50 de série.
+
+**Bilingue** : l'API lit `Accept-Language` (`en` par défaut, `fr`) et renvoie
+`Content-Language`. Les messages sont des clés anglaises (`__()`), traduites dans
+`lang/fr.json` ; les contenus des jeux sont stockés dans les deux langues.
+
+Commandes ajoutées :
+
+| Commande | Effet |
+|---|---|
+| `event:demo {minutes=10} {--duration=120}` | Démo de présentation : ouverture dans N minutes (0 = tout de suite) |
+| `staff:create {email} --role=super_admin --generate` | Compte staff ; mot de passe demandé, ou généré et affiché une fois |
+| `demo:populate {--players=24}` | Joueurs fictifs (`@demo.invalid`) et parties, pour la démo ; refusé en production |
+
 ## Démarrer en local (Windows)
 
 Prérequis : PHP 8.4+ avec `pdo_pgsql`, `gd`, `sodium` ; Composer ; Docker.

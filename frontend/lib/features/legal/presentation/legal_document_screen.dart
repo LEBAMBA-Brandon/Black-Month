@@ -1,11 +1,14 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/app_strings.dart';
+import '../../../core/l10n/localized_text.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/router/route_paths.dart';
 import '../domain/legal_documents.dart';
 
-/// Page juridique publique, lisible sans compte et hors ligne.
+/// Page juridique publique, lisible sans compte et hors ligne, dans la
+/// langue choisie.
 class LegalDocumentScreen extends StatelessWidget {
   const LegalDocumentScreen({super.key, required this.document});
 
@@ -14,9 +17,10 @@ class LegalDocumentScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final AppStrings s = context.s;
     return Scaffold(
       appBar: AppBar(
-        title: Text(document.title),
+        title: Text(document.title.of(s.language)),
         leading: BackButton(
           onPressed: () =>
               context.canPop() ? context.pop() : context.go(RoutePaths.home),
@@ -30,7 +34,7 @@ class LegalDocumentScreen extends StatelessWidget {
             children: <Widget>[
               if (LegalDocuments.isDraft) const _DraftNotice(),
               Text(
-                'Version ${document.version}',
+                s.labelValue('Version', document.version),
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -60,8 +64,12 @@ class _DraftNotice extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Text(
-            'Document provisoire : il sera validé par l\'organisation avant '
-            'l\'ouverture des inscriptions.',
+            context.s.t(
+              'Draft document: it will be approved by the organisers before '
+                  'registration opens.',
+              'Document provisoire : il sera validé par l\'organisation avant '
+                  'l\'ouverture des inscriptions.',
+            ),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSecondaryContainer,
             ),
@@ -81,22 +89,26 @@ class _SectionView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final AppStrings s = context.s;
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            '$number. ${section.heading}',
+            '$number. ${section.heading.of(s.language)}',
             style: theme.textTheme.titleMedium?.copyWith(
               color: theme.colorScheme.primary,
             ),
           ),
           const SizedBox(height: 6),
-          for (final String paragraph in section.paragraphs)
+          for (final LocalizedText paragraph in section.paragraphs)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
-              child: Text(paragraph, style: theme.textTheme.bodyMedium),
+              child: Text(
+                paragraph.of(s.language),
+                style: theme.textTheme.bodyMedium,
+              ),
             ),
         ],
       ),

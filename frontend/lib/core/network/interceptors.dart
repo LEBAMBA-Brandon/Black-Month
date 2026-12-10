@@ -10,6 +10,20 @@ import 'token_refresher.dart';
 ///
 /// Note pédagogique : c'est l'équivalent Dart d'un middleware Laravel
 /// `auth:sanctum` côté client. Les écrans n'ont jamais à penser au jeton.
+/// Envoie la langue choisie (`Accept-Language`) : le serveur répond alors
+/// ses messages d'erreur dans cette langue.
+class LanguageInterceptor extends Interceptor {
+  LanguageInterceptor(this._languageCode);
+
+  final String Function() _languageCode;
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    options.headers['Accept-Language'] = _languageCode();
+    handler.next(options);
+  }
+}
+
 class AuthInterceptor extends Interceptor {
   AuthInterceptor({
     required this._dio,

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/presentation/auth_controller.dart';
+import '../l10n/app_strings.dart';
 import '../layout/breakpoints.dart';
 import '../widgets/state_views.dart';
 import 'route_paths.dart';
@@ -17,13 +18,13 @@ class SplashScreen extends ConsumerWidget {
     final Object? error = ref.watch(authControllerProvider).error;
     return Scaffold(
       body: error == null
-          ? const ResponsiveCenter(
+          ? ResponsiveCenter(
               maxWidth: 420,
               child: Column(
                 children: <Widget>[
-                  BrandTitle(),
-                  SizedBox(height: 32),
-                  AppLoadingView(label: 'Ouverture de votre session…'),
+                  const BrandTitle(),
+                  const SizedBox(height: 32),
+                  AppLoadingView(label: context.s.openingSession),
                 ],
               ),
             )
@@ -40,10 +41,10 @@ class ForbiddenScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const _MessageScreen(
+    return _MessageScreen(
       icon: Icons.lock_outline_rounded,
-      title: 'Accès refusé',
-      message: 'Cette page est réservée à un autre rôle.',
+      title: context.s.forbiddenTitle,
+      message: context.s.forbiddenMessage,
     );
   }
 }
@@ -53,10 +54,10 @@ class NotFoundScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const _MessageScreen(
+    return _MessageScreen(
       icon: Icons.explore_off_rounded,
-      title: 'Page introuvable',
-      message: 'Le lien est peut-être incomplet ou a expiré.',
+      title: context.s.notFoundTitle,
+      message: context.s.notFoundMessage,
     );
   }
 }
@@ -92,7 +93,7 @@ class _MessageScreen extends StatelessWidget {
             const SizedBox(height: 24),
             FilledButton.tonal(
               onPressed: () => context.go(RoutePaths.home),
-              child: const Text('Retour à l\'accueil'),
+              child: Text(context.s.backHome),
             ),
           ],
         ),

@@ -40,14 +40,14 @@ final class LoginService
             // Attente progressive : 15 min, remise à zéro après succès.
             RateLimiter::hit($key, 15 * 60);
 
-            throw ApiException::unauthenticated('Email ou mot de passe incorrect.');
+            throw ApiException::unauthenticated(__('Incorrect email or password.'));
         }
         RateLimiter::clear($key);
 
         match ($user->status) {
-            User::STATUS_PENDING => throw ApiException::forbidden('Votre adresse email n\'est pas encore vérifiée : saisissez le code reçu par email (bouton « J\'ai déjà reçu un code » sur la page d\'inscription).'),
-            User::STATUS_WAITLISTED => throw ApiException::forbidden('Vous êtes sur la liste d\'attente. Nous vous écrirons dès qu\'une place se libère.'),
-            User::STATUS_DISABLED => throw ApiException::forbidden('Ce compte est désactivé. Contactez l\'organisation.'),
+            User::STATUS_PENDING => throw ApiException::forbidden(__('Your email address is not verified yet: enter the code you received by email ("I already have a code" button on the registration page).')),
+            User::STATUS_WAITLISTED => throw ApiException::forbidden(__('You are on the waiting list. We will email you as soon as a seat opens up.')),
+            User::STATUS_DISABLED => throw ApiException::forbidden(__('This account is disabled. Please contact the organisers.')),
             default => null,
         };
 

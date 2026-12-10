@@ -20,10 +20,10 @@ class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.required' => 'L\'adresse email est obligatoire.',
-            'password.required' => 'Le mot de passe est obligatoire.',
-            '*.string' => 'Valeur invalide.',
-            '*.max' => 'Valeur trop longue.',
+            'email.required' => __('The email address is required.'),
+            'password.required' => __('The password is required.'),
+            '*.string' => __('Invalid value.'),
+            '*.max' => __('Value too long.'),
         ];
     }
 }

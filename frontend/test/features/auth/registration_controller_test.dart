@@ -192,7 +192,7 @@ void main() {
     );
     when(() => repository.resendCode(email: 'awa@example.com')).thenAnswer(
       (_) async => const CodeSent(
-        message: 'ok',
+        message: 'A new code has been sent.',
         resendAvailableIn: Duration(seconds: 60),
       ),
     );
@@ -205,7 +205,7 @@ void main() {
     now = now.add(const Duration(seconds: 31));
     await controller().resendCode();
     verify(() => repository.resendCode(email: 'awa@example.com')).called(1);
-    expect((state().step as CodeStep).info, contains('nouveau code'));
+    expect((state().step as CodeStep).info, 'A new code has been sent.');
   });
 
   test(

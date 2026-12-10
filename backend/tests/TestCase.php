@@ -35,11 +35,24 @@ abstract class TestCase extends BaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Les tests existants vérifient les messages en français.
+        $this->withHeader('Accept-Language', 'fr');
         Http::preventStrayRequests();
         Http::fake([
             'challenges.cloudflare.com/*' => fn () => Http::response(['success' => $this->turnstileOk]),
             'api.pwnedpasswords.com/*' => fn () => Http::response($this->pwnedBody),
         ]);
+    }
+
+    /**
+     * Chaque requête de test repart d'une garde vierge, comme en production :
+     * sinon l'utilisateur du premier jeton resterait en cache dans l'appli.
+     */
+    public function call($method, $uri, $parameters = [], $cookies = [], $files = [], $server = [], $content = null)
+    {
+        $this->app['auth']->forgetGuards();
+
+        return parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);
     }
 
     /** @return array<string, mixed> */

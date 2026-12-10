@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
   <!-- Remplacé par la valeur de --base-href au build. -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Black Month Science : inscription, billet et jeux sur la science africaine et gabonaise.">
-  <meta name="theme-color" content="#009E60">
+  <meta name="description" content="Black Month Science: registration, ticket and games about African and Gabonese science.">
+  <meta name="theme-color" content="#012169">
   <meta name="color-scheme" content="light dark">
 
   <!-- PWA / iOS -->
@@ -15,6 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Black Month">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="manifest" href="manifest.json">
 
@@ -26,10 +27,10 @@
 <body>
   <!-- Écran affiché pendant le téléchargement du moteur (retiré par Flutter). -->
   <div id="bm-splash" role="status" aria-live="polite">
-    <div class="bm-spinner" aria-hidden="true"></div>
-    <p>Chargement de Black Month Science…</p>
+    <img class="bm-logo" src="logo.svg" width="96" height="96" alt="">
+    <p>Loading Black Month Science…</p>
   </div>
-  <noscript>Black Month Science a besoin de JavaScript pour fonctionner.</noscript>
+  <noscript>Black Month Science needs JavaScript to run. / Black Month Science a besoin de JavaScript pour fonctionner.</noscript>
 
   <script src="pwa.js" defer></script>
   <script src="flutter_bootstrap.js" async></script>

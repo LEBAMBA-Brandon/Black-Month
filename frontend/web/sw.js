@@ -36,7 +36,7 @@ self.addEventListener('install', function (event) {
   event.waitUntil(
     (async function () {
       const cache = await caches.open(CACHE_NAME);
-      const urls = ['./', 'index.html', 'splash.css', 'pwa.js'];
+      const urls = ['./', 'index.html', 'splash.css', 'pwa.js', 'logo.svg'];
       try {
         const response = await fetch('precache_manifest.json', { cache: 'no-store' });
         if (response.ok) {

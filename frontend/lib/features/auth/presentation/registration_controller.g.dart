@@ -109,7 +109,7 @@ final class RegistrationControllerProvider
 }
 
 String _$registrationControllerHash() =>
-    r'ca67c07924267470146b6de61e77c2f68832e7cb';
+    r'1d516c95479b3d49167175f207eebea207ec7a37';
 
 /// Logique du parcours d'inscription. L'UI ne fait qu'afficher [state].
 ///

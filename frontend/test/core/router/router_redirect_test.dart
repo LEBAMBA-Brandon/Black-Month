@@ -8,10 +8,12 @@ String? redirect(
   String location, {
   required SessionStatus session,
   EventPhase? phase,
+  bool introSeen = true,
 }) => resolveRedirect(
   location: Uri.parse(location),
   session: session,
   phase: phase,
+  introSeen: introSeen,
 );
 
 void main() {
@@ -164,6 +166,79 @@ void main() {
         RoutePaths.staff,
       );
       expect(redirect('/staff', session: scanner), isNull);
+    });
+  });
+
+  group('intro et administration', () {
+    const SessionStatus editor = SessionSignedIn(UserRole.editor);
+    const SessionStatus admin = SessionSignedIn(UserRole.superAdmin);
+
+    test("à l'ouverture, l'intro passe avant les jeux, une seule fois", () {
+      expect(
+        redirect(
+          '/attente',
+          session: participant,
+          phase: EventPhase.open,
+          introSeen: false,
+        ),
+        RoutePaths.intro,
+      );
+      expect(
+        redirect(
+          '/jeux/quiz',
+          session: participant,
+          phase: EventPhase.open,
+          introSeen: false,
+        ),
+        RoutePaths.intro,
+      );
+      expect(
+        redirect(
+          '/intro',
+          session: participant,
+          phase: EventPhase.open,
+          introSeen: false,
+        ),
+        isNull,
+      );
+      expect(
+        redirect('/jeux/quiz', session: participant, phase: EventPhase.open),
+        isNull,
+      );
+    });
+
+    test("pas d'intro ni de partie avant l'ouverture", () {
+      expect(
+        redirect('/intro', session: participant, phase: EventPhase.waiting),
+        RoutePaths.waitingRoom,
+      );
+      expect(
+        redirect('/jeux/qcm', session: participant, phase: EventPhase.waiting),
+        RoutePaths.waitingRoom,
+      );
+    });
+
+    test('profil et classement restent accessibles au joueur', () {
+      expect(
+        redirect('/profil', session: participant, phase: EventPhase.waiting),
+        isNull,
+      );
+      expect(
+        redirect(
+          '/classement',
+          session: participant,
+          phase: EventPhase.waiting,
+        ),
+        isNull,
+      );
+    });
+
+    test("l'administration est réservée aux éditeurs et super-admins", () {
+      expect(redirect('/login', session: admin), RoutePaths.admin);
+      expect(redirect('/admin', session: editor), isNull);
+      expect(redirect('/admin', session: scanner), RoutePaths.forbidden);
+      expect(redirect('/admin', session: participant), RoutePaths.forbidden);
+      expect(redirect('/profil', session: admin), RoutePaths.admin);
     });
   });
 }

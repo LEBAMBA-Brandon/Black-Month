@@ -1,13 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../branding/brand_logo.dart';
 import '../errors/app_failure.dart';
+import '../l10n/app_strings.dart';
 import '../layout/breakpoints.dart';
 
 /// Écran de chargement centré, avec un texte pour dire ce qui se passe.
 class AppLoadingView extends StatelessWidget {
-  const AppLoadingView({super.key, this.label = 'Chargement…'});
+  const AppLoadingView({super.key, this.label});
 
-  final String label;
+  /// `null` : « Chargement… » dans la langue courante.
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +21,7 @@ class AppLoadingView extends StatelessWidget {
         children: <Widget>[
           const CircularProgressIndicator(),
           const SizedBox(height: 16),
-          Text(label, style: theme.textTheme.bodyLarge),
+          Text(label ?? context.s.loading, style: theme.textTheme.bodyLarge),
         ],
       ),
     );
@@ -54,7 +57,7 @@ class AppErrorView extends StatelessWidget {
           Icon(icon, size: 56, color: theme.colorScheme.error),
           const SizedBox(height: 16),
           Text(
-            failure.message,
+            context.s.failure(failure),
             textAlign: TextAlign.center,
             style: theme.textTheme.titleMedium,
           ),
@@ -63,7 +66,7 @@ class AppErrorView extends StatelessWidget {
             FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Réessayer'),
+              label: Text(context.s.retry),
             ),
           ],
         ],
@@ -81,7 +84,7 @@ class BrandTitle extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     return Column(
       children: <Widget>[
-        Icon(Icons.science_rounded, size: 48, color: theme.colorScheme.primary),
+        const BrandLogo(size: 72, spin: true),
         const SizedBox(height: 8),
         Text(
           'Black Month Science',
@@ -93,7 +96,7 @@ class BrandTitle extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          'Scientifiques, découvertes et faits d\'Afrique et du Gabon',
+          context.s.tagline,
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,

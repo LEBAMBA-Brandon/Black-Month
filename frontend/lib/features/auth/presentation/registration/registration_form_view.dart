@@ -4,11 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/layout/breakpoints.dart';
 import '../../../../core/router/route_paths.dart';
 import '../../../../core/validation/form_validators.dart';
 import '../../../../core/widgets/form_error_message.dart';
 import '../../domain/registration.dart';
+import '../auth_strings.dart';
 import '../registration_controller.dart';
 import '../turnstile/turnstile_field.dart';
 
@@ -86,6 +88,7 @@ class _RegistrationFormViewState extends ConsumerState<RegistrationFormView> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final AppStrings s = context.s;
     final RegistrationState state = ref.watch(registrationControllerProvider);
     final bool loading = state.isSubmitting;
     final AppFailure? failure = state.failure;
@@ -100,10 +103,8 @@ class _RegistrationFormViewState extends ConsumerState<RegistrationFormView> {
       ValidationFailure(fields: final Map<String, String> f)
           when f.isNotEmpty =>
         null,
-      BadRequestFailure() =>
-        'La vérification anti-robot a échoué. Validez-la de nouveau puis '
-            'réessayez.',
-      _ => failure.message,
+      BadRequestFailure() => s.turnstileFailedRetry,
+      _ => s.failure(failure),
     };
 
     final bool wide = WindowSize.of(context) != WindowSize.compact;
@@ -114,11 +115,11 @@ class _RegistrationFormViewState extends ConsumerState<RegistrationFormView> {
       autofillHints: const <String>[AutofillHints.givenName],
       textInputAction: TextInputAction.next,
       decoration: InputDecoration(
-        labelText: 'Prénom',
+        labelText: s.firstNameLabel,
         errorText: serverError('first_name'),
       ),
       validator: (String? v) =>
-          FormValidators.personName(v, label: 'Le prénom'),
+          FormValidators.personName(v, label: s.firstNameSubject, s: s),
     );
     final Widget lastNameField = TextFormField(
       controller: _lastName,
@@ -127,10 +128,11 @@ class _RegistrationFormViewState extends ConsumerState<RegistrationFormView> {
       autofillHints: const <String>[AutofillHints.familyName],
       textInputAction: TextInputAction.next,
       decoration: InputDecoration(
-        labelText: 'Nom',
+        labelText: s.lastNameLabel,
         errorText: serverError('last_name'),
       ),
-      validator: (String? v) => FormValidators.personName(v, label: 'Le nom'),
+      validator: (String? v) =>
+          FormValidators.personName(v, label: s.lastNameSubject, s: s),
     );
 
     return Card(
@@ -144,14 +146,12 @@ class _RegistrationFormViewState extends ConsumerState<RegistrationFormView> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 Text(
-                  widget.waitlistMode
-                      ? 'Rejoindre la liste d\'attente'
-                      : 'Créer mon compte',
+                  widget.waitlistMode ? s.joinWaitlist : s.createAccount,
                   style: theme.textTheme.titleLarge,
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Les champs marqués « facultatif » peuvent rester vides.',
+                  s.optionalFieldsHint,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -179,12 +179,12 @@ class _RegistrationFormViewState extends ConsumerState<RegistrationFormView> {
                   autofillHints: const <String>[AutofillHints.email],
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
-                    labelText: 'Adresse email',
-                    helperText: 'Votre code et votre billet y seront envoyés.',
+                    labelText: s.emailLabel,
+                    helperText: s.emailHelper,
                     prefixIcon: const Icon(Icons.alternate_email_rounded),
                     errorText: serverError('email'),
                   ),
-                  validator: FormValidators.email,
+                  validator: (String? v) => FormValidators.email(v, s: s),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -194,15 +194,16 @@ class _RegistrationFormViewState extends ConsumerState<RegistrationFormView> {
                   autofillHints: const <String>[AutofillHints.newPassword],
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
-                    labelText: 'Mot de passe',
-                    helperText:
-                        'Au moins ${FormValidators.participantPasswordMinLength} caractères.',
+                    labelText: s.passwordLabel,
+                    helperText: s.passwordHelper(
+                      FormValidators.participantPasswordMinLength,
+                    ),
                     prefixIcon: const Icon(Icons.lock_outline_rounded),
                     errorText: serverError('password'),
                     suffixIcon: IconButton(
                       tooltip: _obscurePassword
-                          ? 'Afficher le mot de passe'
-                          : 'Masquer le mot de passe',
+                          ? s.showPassword
+                          : s.hidePassword,
                       onPressed: () =>
                           setState(() => _obscurePassword = !_obscurePassword),
                       icon: Icon(
@@ -212,7 +213,7 @@ class _RegistrationFormViewState extends ConsumerState<RegistrationFormView> {
                       ),
                     ),
                   ),
-                  validator: FormValidators.newPassword,
+                  validator: (String? v) => FormValidators.newPassword(v, s: s),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -222,11 +223,12 @@ class _RegistrationFormViewState extends ConsumerState<RegistrationFormView> {
                   autofillHints: const <String>[AutofillHints.telephoneNumber],
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
-                    labelText: 'Téléphone (facultatif)',
+                    labelText: s.phoneLabel,
                     prefixIcon: const Icon(Icons.phone_outlined),
                     errorText: serverError('phone'),
                   ),
-                  validator: FormValidators.optionalPhone,
+                  validator: (String? v) =>
+                      FormValidators.optionalPhone(v, s: s),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -236,11 +238,12 @@ class _RegistrationFormViewState extends ConsumerState<RegistrationFormView> {
                   autofillHints: const <String>[AutofillHints.organizationName],
                   textInputAction: TextInputAction.done,
                   decoration: InputDecoration(
-                    labelText: 'Établissement ou organisation (facultatif)',
+                    labelText: s.organizationLabel,
                     prefixIcon: const Icon(Icons.school_outlined),
                     errorText: serverError('organization'),
                   ),
-                  validator: FormValidators.optionalText,
+                  validator: (String? v) =>
+                      FormValidators.optionalText(v, s: s),
                 ),
                 const SizedBox(height: 20),
                 _AgeGroupField(
@@ -257,21 +260,16 @@ class _RegistrationFormViewState extends ConsumerState<RegistrationFormView> {
                     value: _parentalConsent,
                     enabled: !loading,
                     serverError: serverError('parental_consent'),
-                    label:
-                        'Je déclare avoir l\'accord d\'un parent ou d\'un tuteur '
-                        'pour m\'inscrire.',
-                    missingMessage: 'L\'accord d\'un parent ou d\'un tuteur est obligatoire.',
+                    label: s.parentalConsentLabel,
+                    missingMessage: s.parentalConsentMissing,
                     onChanged: (bool v) => setState(() => _parentalConsent = v),
                   ),
                 _ConsentCheckbox(
                   value: _acceptTerms,
                   enabled: !loading,
                   serverError: serverError('accept_terms'),
-                  label:
-                      'J\'accepte les conditions d\'utilisation et la politique '
-                      'de confidentialité.',
-                  missingMessage:
-                      'Vous devez accepter les conditions pour vous inscrire.',
+                  label: s.acceptTermsLabel,
+                  missingMessage: s.acceptTermsMissing,
                   onChanged: (bool v) => setState(() => _acceptTerms = v),
                 ),
                 const _LegalLinks(),
@@ -287,7 +285,7 @@ class _RegistrationFormViewState extends ConsumerState<RegistrationFormView> {
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
-                      'Validez la vérification anti-robot ci-dessus.',
+                      s.turnstileHint,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.error,
                       ),
@@ -307,8 +305,8 @@ class _RegistrationFormViewState extends ConsumerState<RegistrationFormView> {
                         )
                       : Text(
                           widget.waitlistMode
-                              ? 'M\'inscrire sur la liste d\'attente'
-                              : 'Recevoir mon code de vérification',
+                              ? s.submitWaitlist
+                              : s.submitRegistration,
                         ),
                 ),
               ],
@@ -337,15 +335,16 @@ class _AgeGroupField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final AppStrings s = context.s;
     return FormField<AgeGroup>(
       initialValue: value,
-      validator: (_) => value == null ? 'Indiquez votre tranche d\'âge.' : null,
+      validator: (_) => value == null ? s.ageGroupMissing : null,
       builder: (FormFieldState<AgeGroup> field) {
         final String? error = field.errorText ?? serverError;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('Tranche d\'âge', style: theme.textTheme.titleSmall),
+            Text(s.ageGroupLabel, style: theme.textTheme.titleSmall),
             const SizedBox(height: 8),
             SegmentedButton<AgeGroup>(
               emptySelectionAllowed: true,
@@ -354,7 +353,7 @@ class _AgeGroupField extends StatelessWidget {
                 for (final AgeGroup group in AgeGroup.values)
                   ButtonSegment<AgeGroup>(
                     value: group,
-                    label: Text(group.label),
+                    label: Text(s.ageGroup(group)),
                     enabled: enabled,
                   ),
               ],
@@ -449,12 +448,12 @@ class _LegalLinks extends StatelessWidget {
         TextButton.icon(
           onPressed: () => context.push(RoutePaths.terms),
           icon: const Icon(Icons.description_outlined, size: 18),
-          label: const Text('Conditions d\'utilisation'),
+          label: Text(context.s.termsLink),
         ),
         TextButton.icon(
           onPressed: () => context.push(RoutePaths.privacy),
           icon: const Icon(Icons.privacy_tip_outlined, size: 18),
-          label: const Text('Confidentialité'),
+          label: Text(context.s.privacyLink),
         ),
       ],
     );

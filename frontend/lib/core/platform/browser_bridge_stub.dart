@@ -9,3 +9,5 @@ bool get isAppUpdateReady => false;
 Stream<void> get appUpdateReadyEvents => const Stream<void>.empty();
 
 void applyAppUpdate() {}
+
+void rememberLanguage(String code) {}

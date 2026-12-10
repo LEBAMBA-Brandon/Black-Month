@@ -60,3 +60,14 @@ void applyAppUpdate() {
     web.window.location.reload();
   }
 }
+
+/// Recopie la langue pour l'écran de chargement HTML (web/flutter_bootstrap.js)
+/// et pour l'attribut `lang` de la page (lecteurs d'écran).
+void rememberLanguage(String code) {
+  try {
+    web.window.localStorage.setItem('bm_lang', code);
+  } on Object {
+    // Stockage bloqué (navigation privée stricte) : sans conséquence.
+  }
+  web.document.documentElement?.setAttribute('lang', code);
+}

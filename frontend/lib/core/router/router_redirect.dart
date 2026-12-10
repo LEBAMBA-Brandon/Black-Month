@@ -31,6 +31,7 @@ String? resolveRedirect({
   required Uri location,
   required SessionStatus session,
   required EventPhase? phase,
+  bool introSeen = true,
 }) {
   final String path = location.path;
   final String? from = location.queryParameters[RoutePaths.fromParam];
@@ -56,11 +57,11 @@ String? resolveRedirect({
       return _withFrom(RoutePaths.login, location);
 
     case SessionSignedIn(:final UserRole role):
-      final String home = role.isStaff
-          ? RoutePaths.staff
-          : (phase == EventPhase.open
-                ? RoutePaths.games
-                : RoutePaths.waitingRoom);
+      // L'intro animée se joue une fois, juste après l'ouverture des jeux.
+      final String playerHome = phase == EventPhase.open
+          ? (introSeen ? RoutePaths.games : RoutePaths.intro)
+          : RoutePaths.waitingRoom;
+      final String home = role.isStaff ? _staffHome(role) : playerHome;
 
       // Après connexion (ou inscription) : retour à la page demandée, si elle
       // est autorisée.
@@ -69,7 +70,12 @@ String? resolveRedirect({
         if (target != null &&
             !_isEntryPath(target.path) &&
             target.path != RoutePaths.register &&
-            resolveRedirect(location: target, session: session, phase: phase) ==
+            resolveRedirect(
+                  location: target,
+                  session: session,
+                  phase: phase,
+                  introSeen: introSeen,
+                ) ==
                 null) {
           return target.toString();
         }
@@ -79,26 +85,46 @@ String? resolveRedirect({
       if (path == RoutePaths.forbidden) return null;
 
       if (role.isStaff) {
-        // Le staff ne joue pas et n'a pas de salle d'attente.
-        if (path == RoutePaths.games || path == RoutePaths.waitingRoom) {
-          return RoutePaths.staff;
+        // Le staff ne joue pas : ni salle d'attente, ni intro, ni profil.
+        if (_isPlayerOnlyPath(path)) return _staffHome(role);
+        // Administration : éditeurs et super-admins uniquement.
+        if (path.startsWith(RoutePaths.admin) && !_canAdmin(role)) {
+          return RoutePaths.forbidden;
         }
         return null;
       }
 
       // Participant.
-      if (path.startsWith(RoutePaths.staff)) return RoutePaths.forbidden;
-      if (path == RoutePaths.games && phase != EventPhase.open) {
+      if (path.startsWith(RoutePaths.staff) ||
+          path.startsWith(RoutePaths.admin)) {
+        return RoutePaths.forbidden;
+      }
+      final bool open = phase == EventPhase.open;
+      if ((_isGamePath(path) || path == RoutePaths.intro) && !open) {
         return RoutePaths.waitingRoom;
       }
-      if (path == RoutePaths.waitingRoom && phase == EventPhase.open) {
-        return RoutePaths.games;
-      }
+      if (path == RoutePaths.waitingRoom && open) return playerHome;
+      if (_isGamePath(path) && !introSeen) return RoutePaths.intro;
       return null;
   }
 }
 
 /// Pages « d'entrée » qui ne sont jamais une destination finale.
+String _staffHome(UserRole role) =>
+    _canAdmin(role) ? RoutePaths.admin : RoutePaths.staff;
+
+bool _canAdmin(UserRole role) =>
+    role == UserRole.editor || role == UserRole.superAdmin;
+
+bool _isGamePath(String path) =>
+    path == RoutePaths.games || path.startsWith('${RoutePaths.games}/');
+
+bool _isPlayerOnlyPath(String path) =>
+    _isGamePath(path) ||
+    path == RoutePaths.waitingRoom ||
+    path == RoutePaths.intro ||
+    path == RoutePaths.profile;
+
 bool _isEntryPath(String path) =>
     path == RoutePaths.home ||
     path == RoutePaths.splash ||

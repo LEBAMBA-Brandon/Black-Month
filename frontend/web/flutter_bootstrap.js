@@ -17,6 +17,17 @@
   var SLOW_LOADING_MS = 20000;
   var started = false;
 
+  // Langue choisie dans l'appli (anglais par défaut), recopiée par Flutter
+  // dans localStorage pour que cet écran parle la même langue.
+  var FR = false;
+  try { FR = localStorage.getItem('bm_lang') === 'fr'; } catch (e) { FR = false; }
+  function tr(en, fr) { return FR ? fr : en; }
+  if (FR) {
+    document.documentElement.lang = 'fr';
+    var loadingText = document.querySelector('#bm-splash p');
+    if (loadingText) loadingText.textContent = 'Chargement de Black Month Science…';
+  }
+
   function splash() {
     return document.getElementById('bm-splash');
   }
@@ -32,7 +43,7 @@
     if (!el.querySelector('button')) {
       var button = document.createElement('button');
       button.type = 'button';
-      button.textContent = 'Recharger';
+      button.textContent = tr('Reload', 'Recharger');
       button.addEventListener('click', function () { location.reload(); });
       el.appendChild(button);
     }
@@ -41,7 +52,8 @@
   var slowTimer = setTimeout(function () {
     if (!started) {
       showLoadingProblem(
-        'Le chargement prend plus de temps que prévu. Vérifiez votre connexion, ou rechargez la page.',
+        tr('Loading is taking longer than expected. Check your connection, or reload the page.',
+          'Le chargement prend plus de temps que prévu. Vérifiez votre connexion, ou rechargez la page.'),
         false
       );
     }
@@ -51,7 +63,8 @@
     clearTimeout(slowTimer);
     console.error('Échec du démarrage de Black Month Science :', error);
     showLoadingProblem(
-      "L'application n'a pas pu démarrer. Rechargez la page ; si le problème continue, essayez un autre navigateur.",
+      tr("The app could not start. Reload the page; if the problem persists, try another browser.",
+        "L'application n'a pas pu démarrer. Rechargez la page ; si le problème continue, essayez un autre navigateur."),
       true
     );
   }

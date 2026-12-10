@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../config/app_config.dart';
+import '../preferences/preferences_controller.dart';
 import 'access_token_store.dart';
 import 'http_adapter_stub.dart'
     if (dart.library.js_interop) 'http_adapter_web.dart';
@@ -34,10 +35,15 @@ BaseOptions _baseOptions() => BaseOptions(
   headers: <String, String>{'Accept': 'application/json'},
 );
 
+/// Langue courante, lue à chaque requête (pas de reconstruction du client).
+String _languageOf(Ref ref) =>
+    ref.read(preferencesControllerProvider).language.name;
+
 @Riverpod(keepAlive: true)
 TokenRefresher tokenRefresher(Ref ref) {
   final Dio bare = Dio(_baseOptions());
   configureHttpAdapter(bare);
+  bare.interceptors.add(LanguageInterceptor(() => _languageOf(ref)));
   ref.onDispose(bare.close);
   return TokenRefresher(
     bareDio: bare,
@@ -51,6 +57,7 @@ Dio dio(Ref ref) {
   final Dio dio = Dio(_baseOptions());
   configureHttpAdapter(dio);
   dio.interceptors.addAll(<Interceptor>[
+    LanguageInterceptor(() => _languageOf(ref)),
     AuthInterceptor(
       dio: dio,
       tokenStore: ref.watch(accessTokenStoreProvider),

@@ -7,9 +7,10 @@ use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    /** Réglages de l'événement et 300 places (aucune donnée personnelle). */
+    /** Réglages de l'événement, 300 places et les deux jeux (aucune donnée personnelle). */
     public function run(EventSetup $setup): void
     {
         $setup->ensure();
+        $this->call(GameSeeder::class);
     }
 }

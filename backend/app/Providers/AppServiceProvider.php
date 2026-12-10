@@ -93,6 +93,11 @@ class AppServiceProvider extends ServiceProvider
             ->by('verify:'.$request->ip())
             ->response($tooMany));
 
+        // Jeux : largement de quoi jouer vite, mais pas de quoi marteler l'API.
+        RateLimiter::for('games', fn (Request $request) => Limit::perMinute(120)
+            ->by('games:'.($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response($tooMany));
+
         RateLimiter::for('refresh', fn (Request $request) => Limit::perMinute(30)
             ->by('refresh:'.$request->ip())
             ->response($tooMany));

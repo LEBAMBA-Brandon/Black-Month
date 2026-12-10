@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/validation/form_validators.dart';
 import '../../../../core/widgets/form_error_message.dart';
+import '../auth_strings.dart';
 import '../registration_controller.dart';
 
 /// Saisie du code à 6 chiffres envoyé par email (F-03) : valable 10 minutes,
@@ -41,21 +43,18 @@ class _VerificationCodeViewState extends ConsumerState<VerificationCodeView> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final AppStrings s = context.s;
     final RegistrationState state = ref.watch(registrationControllerProvider);
     final bool loading = state.isSubmitting;
     final AppFailure? failure = state.failure;
     final String? codeError = failure is ValidationFailure
-        ? failure.fieldError('code') ?? failure.message
+        ? failure.fieldError('code') ?? s.failure(failure)
         : null;
     final String? globalError = switch (failure) {
       null || ValidationFailure() => null,
-      OtpExpiredFailure() =>
-        'Ce code a expiré (validité : 10 minutes). Demandez-en un nouveau '
-            'ci-dessous.',
-      NotFoundFailure() =>
-        'Aucune inscription en attente pour cette adresse. Elle a peut-être '
-            'expiré (24 h) : recommencez l\'inscription.',
-      _ => failure.message,
+      OtpExpiredFailure() => s.codeExpired,
+      NotFoundFailure() => s.noPendingRegistration,
+      _ => s.failure(failure),
     };
 
     return Card(
@@ -74,15 +73,13 @@ class _VerificationCodeViewState extends ConsumerState<VerificationCodeView> {
               ),
               const SizedBox(height: 12),
               Text(
-                'Vérifiez votre email',
+                s.checkEmailTitle,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleLarge,
               ),
               const SizedBox(height: 8),
               Text(
-                'Saisissez le code à 6 chiffres envoyé à ${widget.step.email}. '
-                'Il est valable 10 minutes. Pensez à regarder dans les '
-                'courriers indésirables.',
+                s.checkEmailMessage(widget.step.email),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium,
               ),
@@ -113,7 +110,8 @@ class _VerificationCodeViewState extends ConsumerState<VerificationCodeView> {
                   errorText: codeError,
                   errorMaxLines: 2,
                 ),
-                validator: FormValidators.verificationCode,
+                validator: (String? v) =>
+                    FormValidators.verificationCode(v, s: s),
                 // 6 chiffres saisis (ou collés) : envoi automatique.
                 onChanged: (String value) {
                   if (value.length == 6 && !loading) unawaited(_submit());
@@ -132,7 +130,7 @@ class _VerificationCodeViewState extends ConsumerState<VerificationCodeView> {
                         dimension: 22,
                         child: CircularProgressIndicator(strokeWidth: 2.5),
                       )
-                    : const Text('Valider mon inscription'),
+                    : Text(s.confirmRegistration),
               ),
               const SizedBox(height: 12),
               _ResendButton(
@@ -143,7 +141,7 @@ class _VerificationCodeViewState extends ConsumerState<VerificationCodeView> {
                 onPressed: loading
                     ? null
                     : ref.read(registrationControllerProvider.notifier).restart,
-                child: const Text('Modifier mon adresse email'),
+                child: Text(s.changeEmail),
               ),
             ],
           ),
@@ -212,9 +210,7 @@ class _ResendButtonState extends ConsumerState<_ResendButton> {
           ? ref.read(registrationControllerProvider.notifier).resendCode
           : null,
       icon: const Icon(Icons.refresh_rounded),
-      label: Text(
-        seconds == 0 ? 'Renvoyer le code' : 'Renvoyer le code dans $seconds s',
-      ),
+      label: Text(context.s.resendCode(seconds)),
     );
   }
 }

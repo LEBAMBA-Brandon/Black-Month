@@ -29,12 +29,12 @@ class VerifyEmailRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.required' => 'L\'adresse email est obligatoire.',
-            'email.email' => 'Adresse email invalide.',
-            'code.required' => 'Saisissez le code reçu par email.',
-            'code.regex' => 'Le code contient 6 chiffres.',
-            '*.string' => 'Valeur invalide.',
-            '*.boolean' => 'Valeur invalide.',
+            'email.required' => __('The email address is required.'),
+            'email.email' => __('Invalid email address.'),
+            'code.required' => __('Enter the code you received by email.'),
+            'code.regex' => __('The code has 6 digits.'),
+            '*.string' => __('Invalid value.'),
+            '*.boolean' => __('Invalid value.'),
         ];
     }
 }

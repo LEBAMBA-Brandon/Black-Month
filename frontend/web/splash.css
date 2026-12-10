@@ -3,12 +3,12 @@
 html, body {
   margin: 0;
   height: 100%;
-  background: #f6fbf6;
+  background: #f7f9ff;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
-  html, body { background: #0f1511; color: #dfe4dd; }
+  html, body { background: #0b1330; color: #e1e2ec; }
 }
 
 #bm-splash {
@@ -29,24 +29,25 @@ html, body {
 
 #bm-splash.bm-hidden { opacity: 0; pointer-events: none; }
 
-.bm-spinner {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 4px solid #fcd116;
-  border-top-color: #009e60;
-  animation: bm-spin 0.9s linear infinite;
+/* Logo (web/logo.svg) qui « respire » pendant le chargement. */
+.bm-logo {
+  width: 96px;
+  height: 96px;
+  animation: bm-pulse 1.6s ease-in-out infinite;
 }
 
-@keyframes bm-spin { to { transform: rotate(360deg); } }
+@keyframes bm-pulse {
+  0%, 100% { transform: scale(0.92) rotate(0deg); }
+  50% { transform: scale(1.04) rotate(12deg); }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .bm-spinner { animation-duration: 3s; }
+  .bm-logo { animation: none; }
 }
 
 /* Chargement lent ou en échec : message lisible + bouton « Recharger ». */
 #bm-splash p { max-width: 32rem; padding: 0 24px; text-align: center; line-height: 1.5; }
-#bm-splash.bm-error .bm-spinner { display: none; }
+#bm-splash.bm-error .bm-logo { animation: none; opacity: 0.5; }
 #bm-splash.bm-error p { color: #ba1a1a; }
 @media (prefers-color-scheme: dark) {
   #bm-splash.bm-error p { color: #ffb4ab; }

@@ -30,32 +30,32 @@ class ApiException extends RuntimeException
 
     public static function seatsFull(): self
     {
-        return new self(409, 'SEATS_FULL', 'Les places sont toutes prises. Vous pouvez rejoindre la liste d\'attente.');
+        return new self(409, 'SEATS_FULL', __('All seats are taken. You can join the waiting list.'));
     }
 
     public static function turnstileFailed(): self
     {
-        return new self(400, 'TURNSTILE_FAILED', 'La vérification anti-robot a échoué. Réessayez.');
+        return new self(400, 'TURNSTILE_FAILED', __('The anti-bot check failed. Please try again.'));
     }
 
     public static function registrationClosed(): self
     {
-        return new self(403, 'REGISTRATION_CLOSED', 'Les inscriptions sont fermées pour le moment.');
+        return new self(403, 'REGISTRATION_CLOSED', __('Registration is closed for now.'));
     }
 
     public static function otpExpired(): self
     {
-        return new self(410, 'OTP_EXPIRED', 'Ce code a expiré. Demandez-en un nouveau.');
+        return new self(410, 'OTP_EXPIRED', __('This code has expired. Request a new one.'));
     }
 
-    public static function notFound(string $message = 'Ressource introuvable.'): self
+    public static function notFound(?string $message = null): self
     {
-        return new self(404, 'NOT_FOUND', $message);
+        return new self(404, 'NOT_FOUND', $message ?? __('Resource not found.'));
     }
 
-    public static function unauthenticated(string $message = 'Session expirée. Reconnectez-vous.'): self
+    public static function unauthenticated(?string $message = null): self
     {
-        return new self(401, 'UNAUTHENTICATED', $message);
+        return new self(401, 'UNAUTHENTICATED', $message ?? __('Your session has expired. Please sign in again.'));
     }
 
     public static function forbidden(string $message): self
@@ -70,15 +70,15 @@ class ApiException extends RuntimeException
         return new self(
             429,
             'RATE_LIMITED',
-            "Trop de tentatives. Réessayez dans {$seconds} secondes.",
+            __('Too many attempts. Try again in :seconds seconds.', ['seconds' => $seconds]),
             headers: ['Retry-After' => (string) $seconds],
         );
     }
 
     /** @param array<string, string> $fields */
-    public static function validation(array $fields, string $message = 'Certains champs sont à corriger.'): self
+    public static function validation(array $fields, ?string $message = null): self
     {
-        return new self(422, 'VALIDATION_ERROR', $message, $fields);
+        return new self(422, 'VALIDATION_ERROR', $message ?? __('Some fields need to be corrected.'), $fields);
     }
 
     public function render(): JsonResponse

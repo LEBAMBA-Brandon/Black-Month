@@ -18,7 +18,8 @@ sealed class AppFailure implements Exception {
   const factory AppFailure.unauthenticated() = UnauthenticatedFailure;
   const factory AppFailure.unknown() = UnknownFailure;
 
-  /// Message en français, prêt à afficher.
+  /// Message de repli (journaux, tests). L'interface passe par
+  /// `AppStrings.failure`, qui suit la langue choisie.
   String get message;
 
   /// Code d'erreur de l'API (`SEATS_FULL`, `GAMES_NOT_OPEN`...), ou code local.
@@ -28,6 +29,11 @@ sealed class AppFailure implements Exception {
   /// et réessayée plus tard (réseau coupé, panne serveur).
   bool get isRetryable => false;
 
+  /// Message envoyé par le serveur (déjà dans la langue demandée par
+  /// l'en-tête Accept-Language), ou `null` : l'interface affiche alors son
+  /// propre texte traduit (`AppStrings.failure`).
+  String? get serverMessage => null;
+
   @override
   String toString() => 'AppFailure($code): $message';
 }
@@ -36,6 +42,9 @@ sealed class AppFailure implements Exception {
 final class BadRequestFailure extends AppFailure {
   const BadRequestFailure([this._message]);
   final String? _message;
+
+  @override
+  String? get serverMessage => _message;
 
   @override
   String get code => 'BAD_REQUEST';
@@ -60,6 +69,9 @@ final class ForbiddenFailure extends AppFailure {
   final String? _message;
 
   @override
+  String? get serverMessage => _message;
+
+  @override
   String get code => 'FORBIDDEN';
   @override
   String get message => _message ?? 'Vous n\'avez pas accès à cette page.';
@@ -71,6 +83,9 @@ final class GamesNotOpenFailure extends AppFailure {
   final String? _message;
 
   @override
+  String? get serverMessage => _message;
+
+  @override
   String get code => 'GAMES_NOT_OPEN';
   @override
   String get message => _message ?? 'Les jeux ne sont pas ouverts.';
@@ -80,6 +95,9 @@ final class GamesNotOpenFailure extends AppFailure {
 final class NotFoundFailure extends AppFailure {
   const NotFoundFailure([this._message]);
   final String? _message;
+
+  @override
+  String? get serverMessage => _message;
 
   @override
   String get code => 'NOT_FOUND';
@@ -97,6 +115,9 @@ final class ConflictFailure extends AppFailure {
   @override
   final String message;
 
+  @override
+  String? get serverMessage => message;
+
   bool get isSeatsFull => code == 'SEATS_FULL';
 }
 
@@ -104,6 +125,9 @@ final class ConflictFailure extends AppFailure {
 final class OtpExpiredFailure extends AppFailure {
   const OtpExpiredFailure([this._message]);
   final String? _message;
+
+  @override
+  String? get serverMessage => _message;
 
   @override
   String get code => 'OTP_EXPIRED';
@@ -123,6 +147,9 @@ final class ValidationFailure extends AppFailure {
 
   /// Message d'erreur par champ, à afficher sous chaque `TextFormField`.
   final Map<String, String> fields;
+
+  @override
+  String? get serverMessage => message;
 
   @override
   String get code => 'VALIDATION_ERROR';

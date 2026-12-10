@@ -26,9 +26,9 @@ use Illuminate\Support\Facades\RateLimiter;
  */
 final class RegistrationService
 {
-    public const NEUTRAL_MESSAGE = 'Si ce compte existe, un email a été envoyé.';
+    public const NEUTRAL_MESSAGE = 'If this account exists, an email has been sent.';
 
-    public const NEUTRAL_RESEND_MESSAGE = 'Si ce compte existe, un nouveau code a été envoyé.';
+    public const NEUTRAL_RESEND_MESSAGE = 'If this account exists, a new code has been sent.';
 
     public function __construct(
         private readonly EmailCipher $cipher,
@@ -122,7 +122,7 @@ final class RegistrationService
         /** @var User|null $user */
         $user = User::query()->where('email_hash', $this->cipher->hash($email))->first();
         if ($user === null || $user->status !== User::STATUS_PENDING) {
-            throw ApiException::notFound('Aucune inscription en attente pour cette adresse.');
+            throw ApiException::notFound(__('No pending registration for this address.'));
         }
 
         $this->checkCode($user, $code);
@@ -133,7 +133,7 @@ final class RegistrationService
             $user->refresh();
             if ($verification === null || $verification->consumed_at !== null || $user->status !== User::STATUS_PENDING) {
                 // Double envoi : la première requête a déjà tout traité.
-                throw ApiException::notFound('Aucune inscription en attente pour cette adresse.');
+                throw ApiException::notFound(__('No pending registration for this address.'));
             }
 
             $seat = $this->seats->allocate($user);
@@ -177,7 +177,7 @@ final class RegistrationService
             /** @var EmailVerification|null $verification */
             $verification = EmailVerification::query()->where('user_id', $user->id)->lockForUpdate()->first();
             if ($verification === null || $verification->consumed_at !== null) {
-                throw ApiException::notFound('Aucune inscription en attente pour cette adresse.');
+                throw ApiException::notFound(__('No pending registration for this address.'));
             }
             if ($verification->locked_until !== null && $verification->locked_until->isFuture()) {
                 throw ApiException::rateLimited((int) ceil(now()->diffInSeconds($verification->locked_until)));
@@ -207,12 +207,11 @@ final class RegistrationService
         if ($outcome <= 0) {
             throw ApiException::rateLimited((int) config('blackmonth.registration.lockout_minutes') * 60);
         }
-        $plural = $outcome > 1 ? 's' : '';
+        $message = $outcome > 1
+            ? __('Incorrect code. You have :count attempts left.', ['count' => $outcome])
+            : __('Incorrect code. You have :count attempt left.', ['count' => $outcome]);
 
-        throw ApiException::validation(
-            ['code' => "Code incorrect. Il vous reste {$outcome} essai{$plural}."],
-            'Code incorrect.',
-        );
+        throw ApiException::validation(['code' => $message], __('Incorrect code.'));
     }
 
     private function issueCode(User $user): void

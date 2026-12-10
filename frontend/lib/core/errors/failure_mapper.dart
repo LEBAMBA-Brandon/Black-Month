@@ -3,7 +3,7 @@ import 'package:dio/dio.dart';
 import 'app_failure.dart';
 
 /// Traduit une erreur Dio en [AppFailure], en lisant le corps
-/// `{ "error": { "code", "message", "fields" } }` renvoyé par FastAPI.
+/// `{ "error": { "code", "message", "fields" } }` renvoyé par l'API Laravel.
 AppFailure mapDioException(DioException exception) {
   final Object? alreadyMapped = exception.error;
   if (alreadyMapped is AppFailure) return alreadyMapped;
@@ -49,13 +49,13 @@ AppFailure _fromResponse(Response<Object?> response) {
     case 409:
       return ConflictFailure(
         code: error.code ?? 'CONFLICT',
-        message: error.message ?? 'Cette action a déjà été prise en compte.',
+        message: error.message ?? '',
       );
     case 410:
       return OtpExpiredFailure(error.message);
     case 422:
       return ValidationFailure(
-        message: error.message ?? 'Certains champs sont à corriger.',
+        message: error.message ?? '',
         fields: error.fields,
       );
     case 429:

@@ -205,7 +205,8 @@ class RegistrationController extends _$RegistrationController {
         step: CodeStep(
           email: step.email,
           resendAvailableAt: _now().add(sent.resendAvailableIn),
-          info: 'Un nouveau code vient d\'être envoyé.',
+          // Message du serveur, déjà dans la langue choisie.
+          info: sent.message,
         ),
       );
     } on RateLimitedFailure catch (failure) {

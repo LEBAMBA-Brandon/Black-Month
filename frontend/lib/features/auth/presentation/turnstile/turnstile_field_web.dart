@@ -3,6 +3,10 @@ import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
 import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/l10n/app_strings.dart';
+import '../auth_strings.dart';
+
 import 'package:web/web.dart' as web;
 
 import '../../../../core/config/app_config.dart';
@@ -176,7 +180,7 @@ class _TurnstileFieldState extends State<TurnstileField> {
         ),
         if (_status == _TurnstileStatus.loading)
           Text(
-            'Chargement de la vérification anti-robot…',
+            context.s.turnstileLoading,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -188,14 +192,13 @@ class _TurnstileFieldState extends State<TurnstileField> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'La vérification anti-robot n\'a pas pu se charger. '
-                  'Vérifiez votre connexion puis réessayez.',
+                  context.s.turnstileLoadError,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.error,
                   ),
                 ),
               ),
-              TextButton(onPressed: _render, child: const Text('Réessayer')),
+              TextButton(onPressed: _render, child: Text(context.s.retry)),
             ],
           ),
       ],
